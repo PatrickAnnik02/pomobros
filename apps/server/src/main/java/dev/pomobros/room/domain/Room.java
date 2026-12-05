@@ -152,6 +152,11 @@ public final class Room {
         return mode.nextDeadline();
     }
 
+    /** Immutable picture of the room as it is now. */
+    public RoomSnapshot snapshot() {
+        return new RoomSnapshot(id, code, rules.capacity(), settings, hostId, participants(), mode.snapshot(), version);
+    }
+
     public RoomId id() {
         return id;
     }

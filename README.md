@@ -2,7 +2,7 @@
 
 Pomodoro social para estudiar en grupo. Se entra a una sala con un link o un código y un apodo, sin cuenta. Todos comparten el mismo reloj, que controla el servidor. Antes de cada bloque, cada uno declara una micro-meta. En el modo estricto, si alguien abandona el foco, la racha del grupo vuelve a cero: es el "Efecto Dominó".
 
-> **Estado:** en desarrollo, fase 1 de 3. Ya están la planificación, las herramientas del repositorio, el esqueleto del servidor, el dominio de la sala con su reloj compartido y el contrato v1 (JSON Schema, ejemplos y tipos TypeScript generados); todavía no hay API ni interfaz.
+> **Estado:** en desarrollo, fase 1 de 3. Ya están la planificación, las herramientas del repositorio, el esqueleto del servidor, el dominio de la sala con su reloj compartido, el contrato v1 (JSON Schema, ejemplos y tipos TypeScript generados) y la API del servidor (REST y STOMP); todavía no hay interfaz.
 
 ## Documentación
 

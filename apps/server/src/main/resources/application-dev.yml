@@ -1,0 +1,7 @@
+# Local development: the Vite dev server serves the web on :5173 (SPEC §2).
+pomobros:
+  public-url: http://localhost:5173
+  allowed-origins:
+    - http://localhost:5173
+  timer:
+    allow-short-durations: true

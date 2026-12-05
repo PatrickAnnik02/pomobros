@@ -5,3 +5,16 @@ spring:
     virtual:
       # ADR 0009: request handling and scheduled work run on virtual threads.
       enabled: true
+
+pomobros:
+  # Base of the links people share: joinUrl = public-url + /r/{code} (SPEC §4.2).
+  public-url: http://localhost:8080
+  # Origins from which a browser may open /ws; empty allows only the server's own origin (SPEC §4.3).
+  allowed-origins: []
+  room:
+    capacity: 16
+  timer:
+    # Minimum durations of SPEC §3.2; dev, test and e2e lower them to 1 s.
+    allow-short-durations: false
+    # Safety sweep for lost deadlines (SPEC §5.2).
+    sweep-interval: 5s

@@ -1,0 +1,5 @@
+# Integration tests: short durations so that deadlines arrive in a second (SPEC §7.2).
+pomobros:
+  timer:
+    allow-short-durations: true
+    sweep-interval: 200ms

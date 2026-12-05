@@ -89,7 +89,8 @@
         "ROOM_CLOSED",
         "INVALID_TOKEN",
         "KICKED",
-        "UNSUPPORTED_PROTOCOL_VERSION"
+        "UNSUPPORTED_PROTOCOL_VERSION",
+        "FORBIDDEN_DESTINATION"
       ]
     }
   }
