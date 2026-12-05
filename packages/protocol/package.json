@@ -1,0 +1,26 @@
+{
+  "name": "@pomobros/protocol",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Source of truth of the Pomobros contract: JSON Schemas, golden examples and the TypeScript types generated from them (ADR 0012).",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./schemas/*": "./schemas/*",
+    "./examples/*": "./examples/*"
+  },
+  "scripts": {
+    "generate": "node scripts/generate.mjs",
+    "check:generated": "node scripts/generate.mjs --check",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "ajv": "8.20.0",
+    "json-schema-to-typescript": "16.0.0",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}

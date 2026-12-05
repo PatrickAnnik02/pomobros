@@ -1,0 +1,10 @@
+{
+  "type": "TIME_PONG",
+  "roomId": "8f0c2b1e-5d7a-4c1e-9b0a-2f6d3e1c4a77",
+  "version": 58,
+  "serverTimeMs": 1796396401230,
+  "payload": {
+    "pingId": 3,
+    "serverTimeMs": 1796396401230
+  }
+}

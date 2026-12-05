@@ -1,0 +1,22 @@
+{
+  "type": "PHASE_CHANGED",
+  "roomId": "8f0c2b1e-5d7a-4c1e-9b0a-2f6d3e1c4a77",
+  "version": 58,
+  "serverTimeMs": 1796396400004,
+  "payload": {
+    "cause": "DEADLINE",
+    "timer": {
+      "scope": {
+        "kind": "ROOM"
+      },
+      "status": "RUNNING",
+      "phase": "FOCUS",
+      "cycle": 4,
+      "phaseSeq": 13,
+      "startedAtMs": 1796396400000,
+      "endsAtMs": 1796397900000,
+      "durationMs": 1500000,
+      "remainingMs": null
+    }
+  }
+}

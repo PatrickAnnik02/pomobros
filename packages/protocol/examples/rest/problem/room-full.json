@@ -1,0 +1,7 @@
+{
+  "type": "https://pomobros.app/problems/room-full",
+  "title": "Room is full",
+  "status": 409,
+  "code": "ROOM_FULL",
+  "detail": "The room already has 16 participants"
+}

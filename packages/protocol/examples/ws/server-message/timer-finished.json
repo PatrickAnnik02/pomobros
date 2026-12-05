@@ -1,0 +1,21 @@
+{
+  "type": "TIMER_FINISHED",
+  "roomId": "8f0c2b1e-5d7a-4c1e-9b0a-2f6d3e1c4a77",
+  "version": 90,
+  "serverTimeMs": 1796410800003,
+  "payload": {
+    "timer": {
+      "scope": {
+        "kind": "ROOM"
+      },
+      "status": "FINISHED",
+      "phase": null,
+      "cycle": null,
+      "phaseSeq": 28,
+      "startedAtMs": null,
+      "endsAtMs": null,
+      "durationMs": null,
+      "remainingMs": null
+    }
+  }
+}

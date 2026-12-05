@@ -13,7 +13,7 @@ Pomobros es un Pomodoro social para estudiar en grupo. Este documento define el 
 
 | Versión | Cambios |
 |---|---|
-| v0.3 | Se confirman las reglas de expulsión (incluida la excepción anti-trampa del Dominó). Nuevo **cierre de la sala a nuevas entradas** (`room.lock` / `room.unlock`). Se confirma que el anfitrión que vuelve tras el traspaso sigue como miembro. Se confirman la retención móvil (2 h) y la expiración de la sala (15 min). Se confirma que, con la sala cerrada, los retirados (por salida, gracia o retención) vuelven con su token; en consecuencia, los apodos quedan reservados por su registro mientras viva la sala y el cliente conserva el token tras "Salir". **Convenciones del repositorio**: commits y PRs en inglés con Conventional Commits. ADRs 0024 y 0025. Se suman a la estructura del repo `CLAUDE.md` (guía para Claude Code), `README.md`, `.editorconfig` y `.gitignore`. Bootstrap del monorepo: versiones de Node y pnpm, política de dependencias JS y comandos `make install` / `make hooks` (§2). Scaffold del servidor: versiones de Java, Boot y Maven, formato con palantir-java-format, compatibilidad verificada con JUnit 6 y comandos `make test` / `make format` (§2). Reloj: el skip del recreo del último ciclo pasa a `Finished`; `phaseSeq` aumenta con cada cambio de estado; contrato de `PhaseTimer` (§3.3). Value objects de la sala: decodificación Crockford de `RoomCode`, apodos sin controles bidireccionales, mínimo de 1 s con duraciones cortas, normalización de `ExternalLink` y campo en los errores de validación (§3.2, §4.2); sin caracteres invisibles en el código (§7.2). Agregado `Room` y modo sincrónico: contrato de `Room` (catch-up previo, `version = 0` al crear, orden de los rechazos), el rol se deriva de `hostId`, `RoomRules` para las constantes de dominio, `TokenHash` en hexadecimal (§3.2, §3.3); nuevo evento **`TIMER_RESET`** y `TIMER_FINISHED` también por skip del último recreo (§3.5, §4.6); al unirse, `ROOM_FULL` se informa antes que `NICKNAME_TAKEN` (§4.2); los modos viven en el paquete de `RoomMode`, porque una interfaz sellada sin módulos solo admite clases de su paquete (§2). |
+| v0.3 | Se confirman las reglas de expulsión (incluida la excepción anti-trampa del Dominó). Nuevo **cierre de la sala a nuevas entradas** (`room.lock` / `room.unlock`). Se confirma que el anfitrión que vuelve tras el traspaso sigue como miembro. Se confirman la retención móvil (2 h) y la expiración de la sala (15 min). Se confirma que, con la sala cerrada, los retirados (por salida, gracia o retención) vuelven con su token; en consecuencia, los apodos quedan reservados por su registro mientras viva la sala y el cliente conserva el token tras "Salir". **Convenciones del repositorio**: commits y PRs en inglés con Conventional Commits. ADRs 0024 y 0025. Se suman a la estructura del repo `CLAUDE.md` (guía para Claude Code), `README.md`, `.editorconfig` y `.gitignore`. Bootstrap del monorepo: versiones de Node y pnpm, política de dependencias JS y comandos `make install` / `make hooks` (§2). Scaffold del servidor: versiones de Java, Boot y Maven, formato con palantir-java-format, compatibilidad verificada con JUnit 6 y comandos `make test` / `make format` (§2). Reloj: el skip del recreo del último ciclo pasa a `Finished`; `phaseSeq` aumenta con cada cambio de estado; contrato de `PhaseTimer` (§3.3). Value objects de la sala: decodificación Crockford de `RoomCode`, apodos sin controles bidireccionales, mínimo de 1 s con duraciones cortas, normalización de `ExternalLink` y campo en los errores de validación (§3.2, §4.2); sin caracteres invisibles en el código (§7.2). Agregado `Room` y modo sincrónico: contrato de `Room` (catch-up previo, `version = 0` al crear, orden de los rechazos), el rol se deriva de `hostId`, `RoomRules` para las constantes de dominio, `TokenHash` en hexadecimal (§3.2, §3.3); nuevo evento **`TIMER_RESET`** y `TIMER_FINISHED` también por skip del último recreo (§3.5, §4.6); al unirse, `ROOM_FULL` se informa antes que `NICKNAME_TAKEN` (§4.2); los modos viven en el paquete de `RoomMode`, porque una interfaz sellada sin módulos solo admite clases de su paquete (§2). Protocolo v1: el esquema cubre lo que implementa la fase 1 y la fase 2 lo amplía sin romper (§4.1); organización de `packages/protocol` y convención de ejemplos (§2); `POST /participants` responde lo mismo que `POST /api/rooms` y emite `PARTICIPANT_JOINED` (§4.2, §4.6); en la fase 2, una identidad nueva figura `DISCONNECTED` hasta su primer `CONNECT` (§5.3); `COMMAND_REJECTED` con `commandId: null` si el comando no se pudo leer (§4.6); `make protocol`, la parte JS de `make test` y el workflow `web` (§2, §7.3). |
 | v0.2 | Gracia de 60 s solo en escritorio; en móvil solo cuenta la salida explícita (con detección del tipo de cliente). Tiempo de micro-meta configurable (sin meta / 30 / 60 / 90 s). **Se elimina el chat de texto**; queda solo el link externo, validado. Expulsión de participantes por el anfitrión. Capacidad fija de 16. Código y protocolo en inglés; UI y docs en español con i18n. **Maven** en lugar de Gradle. Se crean los ADRs. |
 | v0.1 | Primer borrador. |
 
@@ -159,9 +159,14 @@ pomobros/
 │           └── shared/ui/              # componentes base, tokens de diseño
 ├── packages/
 │   └── protocol/                       # FUENTE DE VERDAD del contrato
-│       ├── schemas/                    # JSON Schema (envelope, comandos, eventos, REST)
-│       ├── examples/                   # payloads de ejemplo = fixtures "golden" de BE y FE
-│       └── src/generated/              # tipos TS generados (no se editan a mano)
+│       ├── schemas/                    # JSON Schema 2020-12
+│       │   ├── common, timer, room     # tipos compartidos ($defs): ids, ErrorCode, reloj, settings, participantes
+│       │   ├── rest/                   # cuerpos y respuestas HTTP, Problem Details
+│       │   └── ws/                     # client-commands (catálogo de comandos) y server-message (todos los mensajes)
+│       ├── examples/                   # fixtures "golden" de BE y FE: <esquema>/<caso>.json
+│       ├── scripts/generate.mjs        # genera src/generated/ (con --check, solo compara)
+│       ├── src/generated/              # tipos TS generados (no se editan a mano); src/index.ts los exporta
+│       └── test/                       # contrato: Vitest + Ajv; chequeos de tipos con tsc
 ├── docs/
 │   ├── adr/                            # Architecture Decision Records (índice en README.md)
 │   └── diagrams/
@@ -194,13 +199,13 @@ pomobros/
 | `make install` | `pnpm install --frozen-lockfile` (herramientas del repo y paquetes JS) |
 | `make hooks` | Instala los hooks locales opcionales (`lefthook install`) |
 | `make dev` | `apps/server/mvnw spring-boot:run -Dspring-boot.run.profiles=dev` + `pnpm --filter web dev` en paralelo |
-| `make test` | `apps/server/mvnw verify` (unit + integración + ArchUnit + Spotless + JaCoCo) y `pnpm -r lint typecheck test` |
+| `make test` | `apps/server/mvnw verify` (unit + integración + ArchUnit + Spotless + JaCoCo) y, en los paquetes JS, `pnpm -r check:generated`, `lint`, `typecheck` y `test` |
 | `make format` | `apps/server/mvnw spotless:apply` (y, cuando exista la web, Prettier) |
 | `make e2e` | Levanta el backend (perfil `e2e`) y corre `pnpm --filter web e2e` |
 | `make build` | `pnpm --filter web build` → copia la SPA a los recursos estáticos → `mvnw -DskipTests package` |
-| `make protocol` | Regenera los tipos TS desde los esquemas |
+| `make protocol` | Regenera los tipos TS desde los esquemas (`pnpm --filter @pomobros/protocol generate`) |
 
-`make install` y `make hooks` existen desde el bootstrap del monorepo. `make test` y `make format` existen desde el scaffold del servidor; por ahora cubren solo el servidor. El resto, y la parte web de `make test` y `make format`, se suma junto con la web y el protocolo.
+`make install` y `make hooks` existen desde el bootstrap del monorepo; `make test` y `make format`, desde el scaffold del servidor; `make protocol` y la parte JS de `make test`, desde el protocolo v1 (por ahora sin `lint`, que llega con la web). `make dev`, `make e2e`, `make build` y la parte web de `make format` se suman con la web. La parte JS de `make test` necesita las dependencias instaladas (`make install`).
 
 **Herramientas Java:**
 - **Versiones:** Java 25 (Temurin en la CI), Spring Boot 4.2.0 (parent) y Maven 3.10.2 vía Maven Wrapper 3.3.4 en modo `only-script`. El wrapper verifica la descarga de Maven con `distributionSha256Sum`.
@@ -213,13 +218,19 @@ pomobros/
   - ArchUnit 1.5.1, jqwik 1.10.2 y PIT 1.30.2 (con `pitest-junit5-plugin` 1.2.3) funcionan con Java 25 y JUnit 6.
   - PIT necesita `parseSurefireArgLine=false`, porque no interpreta `@{argLine}`.
   - Gatling se verifica al incorporarlo, en la fase 3.
+- **Contrato:** networknt json-schema-validator 3.0.9 (sobre Jackson 3, como Boot 4) valida los ejemplos del protocolo y, más adelante, cada DTO serializado.
 
 **Herramientas JS:**
 - **Versiones:** Node.js 26 (LTS), fijado en `engines` de `package.json`, que la CI usa como `node-version-file`. pnpm 12, con la versión exacta en `packageManager`. Las dependencias se fijan con versión exacta y el lockfile se commitea.
 - **Antigüedad mínima de las versiones:** pnpm rechaza versiones recién publicadas, como protección contra ataques a la cadena de suministro. Esa protección no se saltea con excepciones (`minimumReleaseAgeExclude`): si la versión más nueva es demasiado reciente, se usa la anterior.
 - **Scripts de instalación:** se aprueban o rechazan uno por uno en `allowBuilds` de `pnpm-workspace.yaml`. Por ejemplo, el `postinstall` de lefthook se rechaza porque los hooks son opcionales y se instalan con `make hooks`.
+- **Protocolo:** TypeScript 7.0.2, json-schema-to-typescript 16.0.0, Ajv 8.20.0 (modo estricto, draft 2020-12) y Vitest 5.1.2.
+  - Los tipos se generan en un único módulo, a partir de una raíz virtual que referencia todos los esquemas, así un tipo compartido se declara una sola vez. Cada tipo con nombre sale del `title` de su esquema.
+  - Un `$ref` no lleva otras palabras clave al lado (por ejemplo, `description`): el generador lo tomaría como un tipo nuevo y lo duplicaría (`EpochMs1`). Un test lo impide.
 
-**Integración del contrato con Maven:** `apps/server/pom.xml` declara `../../packages/protocol` como `testResource` (con `targetPath` `protocol/`). Así los tests del backend leen esquemas y ejemplos desde el classpath, sin copiarlos.
+**Integración del contrato con Maven:** `apps/server/pom.xml` declara `../../packages/protocol` como `testResource` (con `targetPath` `protocol/`, solo `schemas/` y `examples/`). Así los tests del backend leen esquemas y ejemplos desde el classpath, sin copiarlos.
+
+**Convención de los ejemplos:** `examples/<esquema>/<caso>.json` se valida contra `schemas/<esquema>.schema.json`, y `examples/<catálogo>/<clave>/<caso>.json` contra la propiedad `<clave>` de un esquema catálogo (por ejemplo, `examples/ws/client-commands/timer.skip/basic.json`). Los tests de ambos lados aplican la misma regla, y fallan si un mensaje, un comando o un esquema de request o respuesta no tiene ejemplo. Cada esquema tiene un `$id` bajo `https://pomobros.app/protocol/v1/` que coincide con su ruta.
 
 **Cómo crece la estructura:**
 - **Nuevo modo de sala**: una clase nueva en `room/domain/mode/` (sin módulos JPMS, una interfaz sellada solo admite clases de su mismo paquete; las piezas propias del modo pueden ir en un subpaquete) + sus comandos y eventos en `packages/protocol/schemas/` + una carpeta `features/room/modes/<modo>/` en el frontend. No se toca `Room`, ni la infraestructura WS, ni el repositorio.
@@ -580,7 +591,9 @@ Sumar un modo implica: una nueva clase en `RoomMode`, sus políticas, sus esquem
 - **HTTP para el arranque** (crear, consultar, unirse y salir por beacon) y **STOMP para el tiempo real**.
 - **Todo en inglés**: nombres de eventos, comandos, campos, enums y códigos de error. Los campos de texto que genera el servidor (`title` y `detail` en Problem Details, `message` en `COMMAND_REJECTED`) están en inglés, son para desarrolladores y **la UI no los muestra**: la UI traduce el `code` estable con su catálogo i18n (`errors.<CODE>`). El servidor nunca produce texto destinado al usuario final; el único texto libre que viaja es el que escriben los participantes (apodos y metas).
 - Las marcas de tiempo son **epoch en milisegundos** (`…Ms`, int64), porque se usan para cálculos de reloj. Las duraciones también van en milisegundos.
-- La fuente de verdad son los esquemas de `packages/protocol/schemas/`. Los ejemplos de esta sección son copias de `packages/protocol/examples/`.
+- La fuente de verdad son los esquemas de `packages/protocol/schemas/`.
+- **El esquema v1 crece por fases.** Describe lo que el servidor implementa: en la fase 1, el envelope, la API HTTP (crear, vista previa y unirse), los comandos `timer.*`, `time.ping` y `state.sync`, y los mensajes `ROOM_SNAPSHOT`, `PHASE_CHANGED`, `TIMER_*`, `PARTICIPANT_JOINED`, `COMMAND_REJECTED` y `TIME_PONG`. La fase 2 lo amplía **sin romper**: suma comandos y mensajes, y campos a lo que manda el servidor (presencia y `clientKind` de los participantes, `committed` y `previousBlock`, `lifecycle`, `joinsLocked`, racha y metas). Agregar campos a un mensaje del servidor no rompe a los clientes, que no validan contra el esquema en tiempo de ejecución.
+- Los ejemplos de esta sección muestran el contrato completo del MVP. Los de `packages/protocol/examples/` son los de la fase actual: en la fase 1 no tienen los campos de la fase 2.
 - Versión de protocolo: `1`. El cliente la envía en el `CONNECT`; si el servidor no la soporta, rechaza la conexión con `UNSUPPORTED_PROTOCOL_VERSION`.
 
 ### 4.2 API HTTP
@@ -593,6 +606,8 @@ Base `/api`. Los errores usan **RFC 9457 Problem Details** (`application/problem
 | `GET /api/rooms/{code}` | Vista previa antes de unirse | `200`, `404` |
 | `POST /api/rooms/{code}/participants` | Unirse con apodo | `201`, `404`, `423 ROOM_LOCKED`, `409 NICKNAME_TAKEN`, `409 ROOM_FULL`, `429` |
 | `POST /api/rooms/{roomId}/leave` | Salida explícita por `navigator.sendBeacon` (token en el body) | `204` |
+
+`POST /api/rooms/{code}/participants` responde `201` con el mismo cuerpo que `POST /api/rooms` (`roomId`, `code`, `joinUrl` y `participant`), y emite `PARTICIPANT_JOINED` para los que ya están en la sala.
 
 Al unirse, las condiciones se verifican en este orden: `423 ROOM_LOCKED`, `409 ROOM_FULL` y `409 NICKNAME_TAKEN`. Si la sala está llena, cambiar el apodo no ayudaría, así que se informa primero la falta de lugar.
 
@@ -813,7 +828,7 @@ Se listan solo los participantes no retirados. Para un `DISCONNECTED`, `removalA
 
 **`TIMER_PAUSED` / `TIMER_RESUMED` / `TIMER_STOPPED` / `TIMER_FINISHED` / `TIMER_RESET`**: payload `{ "timer": { … } }` con el reloj resultante. En pausa: `status: "PAUSED"`, `endsAtMs: null`, `remainingMs: 734512`. `TIMER_FINISHED` se emite cuando termina el recreo del último ciclo, por su plazo o por `skip`, en lugar de `PHASE_CHANGED`. `TIMER_RESET` es el `reset` del anfitrión (`Finished` → `Idle`).
 
-**`PARTICIPANT_JOINED`**
+**`PARTICIPANT_JOINED`**: se emite cuando una identidad nueva se une por `POST /api/rooms/{code}/participants` y cuando un retirado reingresa con su token por `CONNECT` (§3.4).
 ```json
 { "type": "PARTICIPANT_JOINED", "version": 59, "...": "...",
   "payload": { "participant": { "participantId": "c0d1e2f3-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
@@ -877,6 +892,7 @@ Al reconectarse: `"presence": "CONNECTED"`, `removalAtMs: null`, `abandonCounts:
                "code": "NOT_ALLOWED_IN_STRICT_FOCUS",
                "message": "Pause and skip are not allowed during focus in strict mode" } }
 ```
+En `COMMAND_REJECTED`, `commandId` es `null` si el servidor no pudo leer el cuerpo del comando.
 ```json
 { "type": "SESSION_REPLACED", "...": "...", "payload": {} }
 ```
@@ -962,6 +978,7 @@ Las tablets se clasifican como `MOBILE`, porque sus sistemas también suspenden 
 | Vence la gracia (escritorio) | Job de gracia | `Left(DISCONNECT_TIMEOUT)`; Dominó si correspondía; traspaso de anfitrión si era el anfitrión |
 | Pasan 60 s con el anfitrión móvil desconectado | Job de traspaso | El rol pasa al conectado más antiguo; el ex anfitrión sigue en retención como miembro y, si vuelve, no recupera el rol |
 | Vence la retención (móvil, 2 h) | Job de retención | `Left(INACTIVE_TIMEOUT)`; nunca Dominó |
+| Se unió por `POST` y todavía no abrió el socket | Ninguna (el participante existe desde el `POST`) | `Disconnected(since=joinedAt)` con `clientKind` desconocido, que se toma como `DESKTOP`: si no conecta dentro de la gracia, `Left(DISCONNECT_TIMEOUT)`. Nunca hay Dominó, porque todavía no puede estar comprometido. Su primer `CONNECT` emite `PARTICIPANT_PRESENCE_CHANGED`. Regla de la fase 2: en la fase 1 no hay presencia |
 | Reconexión antes del vencimiento | `CONNECT` con token válido | `Connected`, se cancelan los plazos, `PARTICIPANT_PRESENCE_CHANGED`. **Sin consecuencias** |
 | Reconexión después del vencimiento | `CONNECT` con token válido (la sala sigue viva) | Vuelve como `MEMBER` con su apodo, si hay lugar (si no, `ROOM_FULL`), **aunque la sala esté cerrada a nuevas entradas**. El Dominó, si hubo, ya se aplicó |
 | Quien salió con "Salir" vuelve con su token | `CONNECT` con token válido | Vuelve como `MEMBER` con su apodo, si hay lugar, **aunque la sala esté cerrada a nuevas entradas**; `PARTICIPANT_JOINED` |
@@ -1027,7 +1044,7 @@ Cada decisión tiene su ADR en [`docs/adr/`](docs/adr/README.md) con el contexto
 | **Unit — dominio** | `PhaseTimer` (cada fila de §3.3, con y sin `PLANNING`), `SynchronousMode` (comprometidos, Dominó por causa y tipo de cliente, metas y `GOALS_DISABLED`), `Room` (anfitrión y traspaso a los 60 s en escritorio y móvil; el anfitrión original que vuelve queda como `MEMBER`; presencia con gracia y retención; expulsión con la excepción anti-trampa; cierre a nuevas entradas: permisos, idempotencia, rechazo de identidades nuevas, reingreso con token permitido para cada `LeaveReason` no expulsado (`LEFT`, `DISCONNECT_TIMEOUT`, `INACTIVE_TIMEOUT`) y rechazado para `KICKED`, el retirado que vuelve recupera su `participantId` y su apodo, no entra en los comprometidos del foco en curso, persistencia tras el traspaso; reserva de apodos (un apodo de un retirado o expulsado no se puede reutilizar); capacidad 16; ciclo de vida), value objects (`ExternalLink` con una tabla de URLs válidas e inválidas: `http:`, `javascript:`, userinfo, IDN, longitud) | JUnit 5, AssertJ, `InstantSource` falso | Cada commit (Surefire, `*Test`) |
 | **Property-based — dominio** | Secuencias aleatorias de comandos, plazos, conexiones y desconexiones (con `ClientKind` aleatorio), expulsiones y cierres o aperturas de la sala que respetan las invariantes de §3.3 (incluida "con la sala cerrada, todo `PARTICIPANT_JOINED` corresponde a un `participantId` ya existente"); por ejemplo, "con solo clientes `MOBILE`, ninguna secuencia sin `leave`, sin `stop` en foco y sin expulsiones produce un Dominó" | jqwik | Cada commit |
 | **Unit — aplicación** | `RoomService` con repositorio en memoria, `DeadlineScheduler` falso de avance manual y publisher que captura eventos; tiempo 100 % determinista | JUnit 5 | Cada commit |
-| **Contrato** | Cada DTO serializado valida contra su JSON Schema; los `examples/` se deserializan y re-serializan sin pérdida (golden); los tipos TS generados compilan y coinciden con el esquema; todo código de error del esquema tiene su clave `errors.<CODE>` en el catálogo `es` | networknt json-schema-validator, `tsc`, json-schema-to-typescript | Cada commit |
+| **Contrato** | Cada DTO serializado valida contra su JSON Schema; los `examples/` se deserializan y re-serializan sin pérdida (golden); los tipos TS generados compilan y coinciden con el esquema; todo código de error del esquema tiene su clave `errors.<CODE>` en el catálogo `es` | networknt json-schema-validator (servidor), Ajv + Vitest (paquete `protocol`), `tsc`, json-schema-to-typescript | Cada commit |
 | **Integración — servidor** | Spring Boot real con puerto aleatorio: REST (crear, unirse, `NICKNAME_TAKEN` con apodo bloqueado, `ROOM_FULL` en el 17.º, `423 ROOM_LOCKED` con la sala cerrada, `joinsLocked` en la vista previa, link inválido → Problem Details), STOMP extremo a extremo con `WebSocketStompClient` (varios clientes, autorización por destino, snapshot al suscribirse, orden de eventos, reemplazo de sesión, `clientKind` por header, gracia y retención con valores cortos, expulsión → `KICKED` privado + sesión cerrada + `CONNECT` rechazado; `room.lock` → `ROOM_LOCK_CHANGED` a todos; con la sala cerrada se acepta el `CONNECT` de un participante que se reconecta y el de un retirado por `leave` que vuelve con su token, y se rechaza con `KICKED` el de un expulsado) | `@SpringBootTest`, `WebSocketStompClient`, Awaitility | Cada commit (Failsafe, `*IT`, fase `verify`) |
 | **Arquitectura** | El paquete `domain` no importa Spring ni Jackson; nadie fuera de la infraestructura llama a `Instant.now()` | ArchUnit | Cada commit |
 | **Unit — frontend** | `roomReducer` con los fixtures de `packages/protocol/examples`; `clockSync` (offset, selección por RTT mínimo, monotonía); `clientKind` (matriz de UA, `userAgentData`, media queries y `maxTouchPoints` simulados); `useCountdown` con timers falsos; huecos de versión; manejo de `KICKED` | Vitest | Cada commit |
@@ -1049,7 +1066,7 @@ Cada decisión tiene su ADR en [`docs/adr/`](docs/adr/README.md) con el contexto
 ### 7.3 CI (GitHub Actions)
 
 - `server.yml`: `actions/setup-java` (Temurin 25, `cache: maven`) → `./mvnw -B -ntp verify` en `apps/server` (Surefire, Failsafe, ArchUnit, Spotless check, JaCoCo). Corre en todos los PRs, sin filtro de rutas: un check obligatorio filtrado dejaría esperando a los PRs que no tocan el servidor. Publica los informes de tests y cobertura como artifacts.
-- `web.yml`: `pnpm install --frozen-lockfile` → `pnpm -r lint typecheck test build` (regenera los tipos de `protocol` y falla si hay diff; incluye los checks de i18n).
+- `web.yml`: `pnpm install --frozen-lockfile` → `pnpm -r check:generated lint typecheck test build` (`check:generated` regenera los tipos de `protocol` en memoria y falla si difieren de los commiteados; incluye los checks de i18n). Existe desde el protocolo v1, que hoy es el único paquete JS; `lint`, `build` y la web se suman con el scaffold de la web. Sin filtro de rutas, como `server.yml`.
 - `e2e.yml`: construye y levanta el backend (perfil `e2e`) y la SPA, y corre Playwright (Chromium, WebKit y emulación de móvil); guarda traces y videos ante fallos.
 - `pr-title.yml`: valida con commitlint el título del PR y los mensajes de sus commits (Conventional Commits, scopes del repo; ver §2, *Convenciones del repositorio*).
 - Protección de `main`: PR obligatorio con los cuatro workflows en verde; merge solo por squash.

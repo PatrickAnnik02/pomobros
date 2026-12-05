@@ -1,0 +1,14 @@
+{
+  "type": "PARTICIPANT_JOINED",
+  "roomId": "8f0c2b1e-5d7a-4c1e-9b0a-2f6d3e1c4a77",
+  "version": 59,
+  "serverTimeMs": 1796396460002,
+  "payload": {
+    "participant": {
+      "participantId": "c0d1e2f3-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+      "nickname": "Lu",
+      "role": "MEMBER",
+      "joinedAtMs": 1796396460000
+    }
+  }
+}

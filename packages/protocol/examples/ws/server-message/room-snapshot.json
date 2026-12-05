@@ -1,0 +1,58 @@
+{
+  "type": "ROOM_SNAPSHOT",
+  "roomId": "8f0c2b1e-5d7a-4c1e-9b0a-2f6d3e1c4a77",
+  "version": 57,
+  "serverTimeMs": 1796396399870,
+  "payload": {
+    "code": "K7M2QX",
+    "mode": "SYNCHRONOUS",
+    "capacity": 16,
+    "settings": {
+      "planningMs": 60000,
+      "focusMs": 1500000,
+      "shortBreakMs": 300000,
+      "longBreakMs": 900000,
+      "longBreakEvery": 4,
+      "targetCycles": null,
+      "strict": true,
+      "externalLink": {
+        "url": "https://discord.gg/abc123",
+        "displayHost": "discord.gg"
+      }
+    },
+    "you": {
+      "participantId": "3a9d7c52-0e64-4f0b-8f6a-1b2c3d4e5f60"
+    },
+    "hostId": "3a9d7c52-0e64-4f0b-8f6a-1b2c3d4e5f60",
+    "participants": [
+      {
+        "participantId": "3a9d7c52-0e64-4f0b-8f6a-1b2c3d4e5f60",
+        "nickname": "Ana",
+        "role": "HOST",
+        "joinedAtMs": 1796395800000
+      },
+      {
+        "participantId": "b71e0c3d-2a4f-4b6e-8c9d-0e1f2a3b4c5d",
+        "nickname": "Tomi",
+        "role": "MEMBER",
+        "joinedAtMs": 1796395860000
+      }
+    ],
+    "modeState": {
+      "mode": "SYNCHRONOUS",
+      "timer": {
+        "scope": {
+          "kind": "ROOM"
+        },
+        "status": "RUNNING",
+        "phase": "PLANNING",
+        "cycle": 4,
+        "phaseSeq": 12,
+        "startedAtMs": 1796396340000,
+        "endsAtMs": 1796396400000,
+        "durationMs": 60000,
+        "remainingMs": null
+      }
+    }
+  }
+}

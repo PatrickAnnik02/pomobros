@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pomobros.app/protocol/v1/rest/room-access.schema.json",
+  "title": "RoomAccess",
+  "description": "Response 201 of POST /api/rooms and of POST /api/rooms/{code}/participants: the room and the new participant's identity. The reconnect token is shown only here; the server keeps only its hash.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "roomId",
+    "code",
+    "joinUrl",
+    "participant"
+  ],
+  "properties": {
+    "roomId": {
+      "$ref": "../common.schema.json#/$defs/RoomId"
+    },
+    "code": {
+      "$ref": "../common.schema.json#/$defs/RoomCode"
+    },
+    "joinUrl": {
+      "description": "Link to share the room.",
+      "type": "string",
+      "pattern": "^https?://[^\\s/]+/r/[0-9A-HJKMNP-TV-Z]{6}$"
+    },
+    "participant": {
+      "title": "ParticipantCredentials",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "participantId",
+        "reconnectToken"
+      ],
+      "properties": {
+        "participantId": {
+          "$ref": "../common.schema.json#/$defs/ParticipantId"
+        },
+        "reconnectToken": {
+          "description": "256 random bits in base64url after the pbt_ prefix (ADR 0005). Sent in the x-pomobros-token header of the STOMP CONNECT.",
+          "type": "string",
+          "pattern": "^pbt_[A-Za-z0-9_-]{43}$"
+        }
+      }
+    }
+  }
+}

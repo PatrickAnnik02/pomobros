@@ -1,0 +1,11 @@
+{
+  "type": "COMMAND_REJECTED",
+  "roomId": "8f0c2b1e-5d7a-4c1e-9b0a-2f6d3e1c4a77",
+  "version": 58,
+  "serverTimeMs": 1796396401100,
+  "payload": {
+    "commandId": "0b9e5f2a-6c1d-4e8b-a3f7-9d2c1b0e4f68",
+    "code": "NOT_ALLOWED_IN_STRICT_FOCUS",
+    "message": "pause is not allowed during focus in a strict room"
+  }
+}

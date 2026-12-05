@@ -1,0 +1,246 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pomobros.app/protocol/v1/timer.schema.json",
+  "title": "TimerSchemas",
+  "description": "The phase timer as events and snapshots carry it (SPEC §3.3, §4.6). It travels as absolute deadlines, never as ticks (ADR 0001). Every variant has every field, with null where it does not apply.",
+  "$defs": {
+    "Phase": {
+      "title": "Phase",
+      "description": "PLANNING only exists when the room has a micro-goal (planningMs > 0).",
+      "enum": [
+        "PLANNING",
+        "FOCUS",
+        "SHORT_BREAK",
+        "LONG_BREAK"
+      ]
+    },
+    "TimerScope": {
+      "title": "TimerScope",
+      "description": "Whose timer it is. The synchronous mode has one timer for the whole room.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "const": "ROOM"
+        }
+      }
+    },
+    "PhaseSeq": {
+      "title": "PhaseSeq",
+      "description": "Grows by 1 with every change of timer state; timer.skip sends it back as expectedPhaseSeq.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "Cycle": {
+      "title": "Cycle",
+      "description": "Cycle number, counted from 1.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "RunningTimer": {
+      "title": "RunningTimer",
+      "description": "A phase in progress. It ends at endsAtMs; durationMs is the planned duration of the phase, which is more than endsAtMs − startedAtMs after a resume.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scope",
+        "status",
+        "phase",
+        "cycle",
+        "phaseSeq",
+        "startedAtMs",
+        "endsAtMs",
+        "durationMs",
+        "remainingMs"
+      ],
+      "properties": {
+        "scope": {
+          "$ref": "#/$defs/TimerScope"
+        },
+        "status": {
+          "const": "RUNNING"
+        },
+        "phase": {
+          "$ref": "#/$defs/Phase"
+        },
+        "cycle": {
+          "$ref": "#/$defs/Cycle"
+        },
+        "phaseSeq": {
+          "$ref": "#/$defs/PhaseSeq"
+        },
+        "startedAtMs": {
+          "$ref": "common.schema.json#/$defs/EpochMs"
+        },
+        "endsAtMs": {
+          "$ref": "common.schema.json#/$defs/EpochMs"
+        },
+        "durationMs": {
+          "$ref": "common.schema.json#/$defs/DurationMs"
+        },
+        "remainingMs": {
+          "type": "null"
+        }
+      }
+    },
+    "PausedTimer": {
+      "title": "PausedTimer",
+      "description": "A phase on hold, keeping what was left of it (remainingMs).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scope",
+        "status",
+        "phase",
+        "cycle",
+        "phaseSeq",
+        "startedAtMs",
+        "endsAtMs",
+        "durationMs",
+        "remainingMs"
+      ],
+      "properties": {
+        "scope": {
+          "$ref": "#/$defs/TimerScope"
+        },
+        "status": {
+          "const": "PAUSED"
+        },
+        "phase": {
+          "$ref": "#/$defs/Phase"
+        },
+        "cycle": {
+          "$ref": "#/$defs/Cycle"
+        },
+        "phaseSeq": {
+          "$ref": "#/$defs/PhaseSeq"
+        },
+        "startedAtMs": {
+          "type": "null"
+        },
+        "endsAtMs": {
+          "type": "null"
+        },
+        "durationMs": {
+          "$ref": "common.schema.json#/$defs/DurationMs"
+        },
+        "remainingMs": {
+          "$ref": "common.schema.json#/$defs/DurationMs"
+        }
+      }
+    },
+    "IdleTimer": {
+      "title": "IdleTimer",
+      "description": "Not started, or stopped. The next start begins at cycle 1.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scope",
+        "status",
+        "phase",
+        "cycle",
+        "phaseSeq",
+        "startedAtMs",
+        "endsAtMs",
+        "durationMs",
+        "remainingMs"
+      ],
+      "properties": {
+        "scope": {
+          "$ref": "#/$defs/TimerScope"
+        },
+        "status": {
+          "const": "IDLE"
+        },
+        "phase": {
+          "type": "null"
+        },
+        "cycle": {
+          "type": "null"
+        },
+        "phaseSeq": {
+          "$ref": "#/$defs/PhaseSeq"
+        },
+        "startedAtMs": {
+          "type": "null"
+        },
+        "endsAtMs": {
+          "type": "null"
+        },
+        "durationMs": {
+          "type": "null"
+        },
+        "remainingMs": {
+          "type": "null"
+        }
+      }
+    },
+    "FinishedTimer": {
+      "title": "FinishedTimer",
+      "description": "The break of the last target cycle ended. Only timer.reset leaves this state.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scope",
+        "status",
+        "phase",
+        "cycle",
+        "phaseSeq",
+        "startedAtMs",
+        "endsAtMs",
+        "durationMs",
+        "remainingMs"
+      ],
+      "properties": {
+        "scope": {
+          "$ref": "#/$defs/TimerScope"
+        },
+        "status": {
+          "const": "FINISHED"
+        },
+        "phase": {
+          "type": "null"
+        },
+        "cycle": {
+          "type": "null"
+        },
+        "phaseSeq": {
+          "$ref": "#/$defs/PhaseSeq"
+        },
+        "startedAtMs": {
+          "type": "null"
+        },
+        "endsAtMs": {
+          "type": "null"
+        },
+        "durationMs": {
+          "type": "null"
+        },
+        "remainingMs": {
+          "type": "null"
+        }
+      }
+    },
+    "Timer": {
+      "title": "Timer",
+      "description": "The timer in any state, discriminated by status.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/RunningTimer"
+        },
+        {
+          "$ref": "#/$defs/PausedTimer"
+        },
+        {
+          "$ref": "#/$defs/IdleTimer"
+        },
+        {
+          "$ref": "#/$defs/FinishedTimer"
+        }
+      ]
+    }
+  }
+}

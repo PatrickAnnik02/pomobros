@@ -1,0 +1,22 @@
+{
+  "type": "PHASE_CHANGED",
+  "roomId": "8f0c2b1e-5d7a-4c1e-9b0a-2f6d3e1c4a77",
+  "version": 1,
+  "serverTimeMs": 1796395805003,
+  "payload": {
+    "cause": "START",
+    "timer": {
+      "scope": {
+        "kind": "ROOM"
+      },
+      "status": "RUNNING",
+      "phase": "PLANNING",
+      "cycle": 1,
+      "phaseSeq": 1,
+      "startedAtMs": 1796395805000,
+      "endsAtMs": 1796395865000,
+      "durationMs": 60000,
+      "remainingMs": null
+    }
+  }
+}

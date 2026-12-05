@@ -1,0 +1,217 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pomobros.app/protocol/v1/room.schema.json",
+  "title": "RoomSchemas",
+  "description": "Room settings, participants and mode state (SPEC §3.2, §4.6).",
+  "$defs": {
+    "PlanningMs": {
+      "title": "PlanningMs",
+      "description": "Window to write the micro-goal; 0 means no micro-goal and no PLANNING phase.",
+      "enum": [
+        0,
+        30000,
+        60000,
+        90000
+      ]
+    },
+    "FocusMs": {
+      "title": "FocusMs",
+      "description": "Up to 90 min. The minimum is 5 min, or 1 s in the dev, test and e2e profiles; the server checks it.",
+      "type": "integer",
+      "minimum": 1000,
+      "maximum": 5400000
+    },
+    "ShortBreakMs": {
+      "title": "ShortBreakMs",
+      "description": "Up to 30 min. The minimum is 1 min, or 1 s in the dev, test and e2e profiles; the server checks it.",
+      "type": "integer",
+      "minimum": 1000,
+      "maximum": 1800000
+    },
+    "LongBreakMs": {
+      "title": "LongBreakMs",
+      "description": "Up to 60 min. The minimum is 5 min, or 1 s in the dev, test and e2e profiles; the server checks it.",
+      "type": "integer",
+      "minimum": 1000,
+      "maximum": 3600000
+    },
+    "LongBreakEvery": {
+      "title": "LongBreakEvery",
+      "description": "The long break follows the focus of every cycle that is a multiple of this number.",
+      "type": "integer",
+      "minimum": 2,
+      "maximum": 8
+    },
+    "TargetCycles": {
+      "title": "TargetCycles",
+      "description": "Cycles after which the timer finishes; null means it never finishes on its own.",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "maximum": 24
+    },
+    "ExternalLink": {
+      "title": "ExternalLink",
+      "description": "The room's external link, already validated and normalized by the server (SPEC §3.2, §5.5).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "url",
+        "displayHost"
+      ],
+      "properties": {
+        "url": {
+          "type": "string",
+          "pattern": "^https://",
+          "maxLength": 2048
+        },
+        "displayHost": {
+          "description": "The host in ASCII (Punycode for IDN), without a leading www.",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "Settings": {
+      "title": "Settings",
+      "description": "The complete settings of a room, as the server reports them.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "planningMs",
+        "focusMs",
+        "shortBreakMs",
+        "longBreakMs",
+        "longBreakEvery",
+        "targetCycles",
+        "strict",
+        "externalLink"
+      ],
+      "properties": {
+        "planningMs": {
+          "$ref": "#/$defs/PlanningMs"
+        },
+        "focusMs": {
+          "$ref": "#/$defs/FocusMs"
+        },
+        "shortBreakMs": {
+          "$ref": "#/$defs/ShortBreakMs"
+        },
+        "longBreakMs": {
+          "$ref": "#/$defs/LongBreakMs"
+        },
+        "longBreakEvery": {
+          "$ref": "#/$defs/LongBreakEvery"
+        },
+        "targetCycles": {
+          "$ref": "#/$defs/TargetCycles"
+        },
+        "strict": {
+          "type": "boolean"
+        },
+        "externalLink": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/ExternalLink"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "SettingsInput": {
+      "title": "SettingsInput",
+      "description": "Settings chosen when creating a room. Every field is optional; a missing one takes its default (60 s / 25 min / 5 min / 15 min / 4 / null / not strict / no link).",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "planningMs": {
+          "$ref": "#/$defs/PlanningMs"
+        },
+        "focusMs": {
+          "$ref": "#/$defs/FocusMs"
+        },
+        "shortBreakMs": {
+          "$ref": "#/$defs/ShortBreakMs"
+        },
+        "longBreakMs": {
+          "$ref": "#/$defs/LongBreakMs"
+        },
+        "longBreakEvery": {
+          "$ref": "#/$defs/LongBreakEvery"
+        },
+        "targetCycles": {
+          "$ref": "#/$defs/TargetCycles"
+        },
+        "strict": {
+          "type": "boolean"
+        },
+        "externalLink": {
+          "description": "An absolute https URL without credentials; the server validates and normalizes it (INVALID_EXTERNAL_LINK). null means no link.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 2048
+        }
+      }
+    },
+    "Participant": {
+      "title": "Participant",
+      "description": "A participant as the others see them.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "participantId",
+        "nickname",
+        "role",
+        "joinedAtMs"
+      ],
+      "properties": {
+        "participantId": {
+          "$ref": "common.schema.json#/$defs/ParticipantId"
+        },
+        "nickname": {
+          "$ref": "common.schema.json#/$defs/Nickname"
+        },
+        "role": {
+          "$ref": "common.schema.json#/$defs/Role"
+        },
+        "joinedAtMs": {
+          "$ref": "common.schema.json#/$defs/EpochMs"
+        }
+      }
+    },
+    "SynchronousModeState": {
+      "title": "SynchronousModeState",
+      "description": "State of the synchronous mode: one timer shared by the room.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "timer"
+      ],
+      "properties": {
+        "mode": {
+          "const": "SYNCHRONOUS"
+        },
+        "timer": {
+          "$ref": "timer.schema.json#/$defs/Timer"
+        }
+      }
+    },
+    "ModeState": {
+      "title": "ModeState",
+      "description": "State of the room's mode, discriminated by mode (SPEC §3.6).",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/SynchronousModeState"
+        }
+      ]
+    }
+  }
+}

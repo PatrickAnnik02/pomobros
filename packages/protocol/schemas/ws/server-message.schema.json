@@ -1,0 +1,547 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pomobros.app/protocol/v1/ws/server-message.schema.json",
+  "title": "ServerMessage",
+  "description": "Every server -> client STOMP message (SPEC §4.4, §4.6), discriminated by type. Room events go to /topic/rooms/{roomId}; private messages to /user/queue/rooms/{roomId}. Every message has the same envelope: type, roomId, version (room version after the event; private messages that change nothing carry the current one) and serverTimeMs (when the server sent it; informative, not used to estimate the clock offset, SPEC §5.1).",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/RoomSnapshotMessage"
+    },
+    {
+      "$ref": "#/$defs/PhaseChangedMessage"
+    },
+    {
+      "$ref": "#/$defs/TimerPausedMessage"
+    },
+    {
+      "$ref": "#/$defs/TimerResumedMessage"
+    },
+    {
+      "$ref": "#/$defs/TimerStoppedMessage"
+    },
+    {
+      "$ref": "#/$defs/TimerFinishedMessage"
+    },
+    {
+      "$ref": "#/$defs/TimerResetMessage"
+    },
+    {
+      "$ref": "#/$defs/ParticipantJoinedMessage"
+    },
+    {
+      "$ref": "#/$defs/CommandRejectedMessage"
+    },
+    {
+      "$ref": "#/$defs/TimePongMessage"
+    }
+  ],
+  "$defs": {
+    "RoomSnapshotPayload": {
+      "title": "RoomSnapshotPayload",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "mode",
+        "capacity",
+        "settings",
+        "you",
+        "hostId",
+        "participants",
+        "modeState"
+      ],
+      "properties": {
+        "code": {
+          "$ref": "../common.schema.json#/$defs/RoomCode"
+        },
+        "mode": {
+          "$ref": "../common.schema.json#/$defs/Mode"
+        },
+        "capacity": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "settings": {
+          "$ref": "../room.schema.json#/$defs/Settings"
+        },
+        "you": {
+          "title": "You",
+          "description": "The participant this snapshot was sent to.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "participantId"
+          ],
+          "properties": {
+            "participantId": {
+              "$ref": "../common.schema.json#/$defs/ParticipantId"
+            }
+          }
+        },
+        "hostId": {
+          "$ref": "../common.schema.json#/$defs/ParticipantId"
+        },
+        "participants": {
+          "description": "In the order they joined.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "../room.schema.json#/$defs/Participant"
+          }
+        },
+        "modeState": {
+          "$ref": "../room.schema.json#/$defs/ModeState"
+        }
+      }
+    },
+    "RoomSnapshotMessage": {
+      "title": "RoomSnapshotMessage",
+      "description": "Private. The whole room state: sent after subscribing to the room topic, on state.sync and whenever the server needs the client to resync. It replaces the client state; events with version <= its version are discarded.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "roomId",
+        "version",
+        "serverTimeMs",
+        "payload"
+      ],
+      "properties": {
+        "type": {
+          "const": "ROOM_SNAPSHOT"
+        },
+        "roomId": {
+          "$ref": "../common.schema.json#/$defs/RoomId"
+        },
+        "version": {
+          "$ref": "../common.schema.json#/$defs/Version"
+        },
+        "serverTimeMs": {
+          "$ref": "../common.schema.json#/$defs/EpochMs"
+        },
+        "payload": {
+          "$ref": "#/$defs/RoomSnapshotPayload"
+        }
+      }
+    },
+    "PhaseChangedPayload": {
+      "title": "PhaseChangedPayload",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cause",
+        "timer"
+      ],
+      "properties": {
+        "cause": {
+          "enum": [
+            "START",
+            "DEADLINE",
+            "SKIP"
+          ]
+        },
+        "timer": {
+          "$ref": "../timer.schema.json#/$defs/RunningTimer"
+        }
+      },
+      "description": "After a DEADLINE, timer.startedAtMs is exactly the endsAtMs of the previous phase, even if serverTimeMs is a few milliseconds later."
+    },
+    "PhaseChangedMessage": {
+      "title": "PhaseChangedMessage",
+      "description": "A phase started: by timer.start, by timer.skip or because the previous one ended. A catch-up over several phases is one message with the final phase; when the timer finishes, the message is TIMER_FINISHED instead.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "roomId",
+        "version",
+        "serverTimeMs",
+        "payload"
+      ],
+      "properties": {
+        "type": {
+          "const": "PHASE_CHANGED"
+        },
+        "roomId": {
+          "$ref": "../common.schema.json#/$defs/RoomId"
+        },
+        "version": {
+          "$ref": "../common.schema.json#/$defs/Version"
+        },
+        "serverTimeMs": {
+          "$ref": "../common.schema.json#/$defs/EpochMs"
+        },
+        "payload": {
+          "$ref": "#/$defs/PhaseChangedPayload"
+        }
+      }
+    },
+    "TimerPausedPayload": {
+      "title": "TimerPausedPayload",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "timer"
+      ],
+      "properties": {
+        "timer": {
+          "$ref": "../timer.schema.json#/$defs/PausedTimer"
+        }
+      }
+    },
+    "TimerPausedMessage": {
+      "title": "TimerPausedMessage",
+      "description": "The host paused the running phase.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "roomId",
+        "version",
+        "serverTimeMs",
+        "payload"
+      ],
+      "properties": {
+        "type": {
+          "const": "TIMER_PAUSED"
+        },
+        "roomId": {
+          "$ref": "../common.schema.json#/$defs/RoomId"
+        },
+        "version": {
+          "$ref": "../common.schema.json#/$defs/Version"
+        },
+        "serverTimeMs": {
+          "$ref": "../common.schema.json#/$defs/EpochMs"
+        },
+        "payload": {
+          "$ref": "#/$defs/TimerPausedPayload"
+        }
+      }
+    },
+    "TimerResumedPayload": {
+      "title": "TimerResumedPayload",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "timer"
+      ],
+      "properties": {
+        "timer": {
+          "$ref": "../timer.schema.json#/$defs/RunningTimer"
+        }
+      }
+    },
+    "TimerResumedMessage": {
+      "title": "TimerResumedMessage",
+      "description": "The host resumed a paused phase; it ends after what was left of it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "roomId",
+        "version",
+        "serverTimeMs",
+        "payload"
+      ],
+      "properties": {
+        "type": {
+          "const": "TIMER_RESUMED"
+        },
+        "roomId": {
+          "$ref": "../common.schema.json#/$defs/RoomId"
+        },
+        "version": {
+          "$ref": "../common.schema.json#/$defs/Version"
+        },
+        "serverTimeMs": {
+          "$ref": "../common.schema.json#/$defs/EpochMs"
+        },
+        "payload": {
+          "$ref": "#/$defs/TimerResumedPayload"
+        }
+      }
+    },
+    "TimerStoppedPayload": {
+      "title": "TimerStoppedPayload",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "timer"
+      ],
+      "properties": {
+        "timer": {
+          "$ref": "../timer.schema.json#/$defs/IdleTimer"
+        }
+      }
+    },
+    "TimerStoppedMessage": {
+      "title": "TimerStoppedMessage",
+      "description": "The host stopped the timer.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "roomId",
+        "version",
+        "serverTimeMs",
+        "payload"
+      ],
+      "properties": {
+        "type": {
+          "const": "TIMER_STOPPED"
+        },
+        "roomId": {
+          "$ref": "../common.schema.json#/$defs/RoomId"
+        },
+        "version": {
+          "$ref": "../common.schema.json#/$defs/Version"
+        },
+        "serverTimeMs": {
+          "$ref": "../common.schema.json#/$defs/EpochMs"
+        },
+        "payload": {
+          "$ref": "#/$defs/TimerStoppedPayload"
+        }
+      }
+    },
+    "TimerFinishedPayload": {
+      "title": "TimerFinishedPayload",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "timer"
+      ],
+      "properties": {
+        "timer": {
+          "$ref": "../timer.schema.json#/$defs/FinishedTimer"
+        }
+      }
+    },
+    "TimerFinishedMessage": {
+      "title": "TimerFinishedMessage",
+      "description": "The break of the last target cycle ended, by its deadline or by timer.skip.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "roomId",
+        "version",
+        "serverTimeMs",
+        "payload"
+      ],
+      "properties": {
+        "type": {
+          "const": "TIMER_FINISHED"
+        },
+        "roomId": {
+          "$ref": "../common.schema.json#/$defs/RoomId"
+        },
+        "version": {
+          "$ref": "../common.schema.json#/$defs/Version"
+        },
+        "serverTimeMs": {
+          "$ref": "../common.schema.json#/$defs/EpochMs"
+        },
+        "payload": {
+          "$ref": "#/$defs/TimerFinishedPayload"
+        }
+      }
+    },
+    "TimerResetPayload": {
+      "title": "TimerResetPayload",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "timer"
+      ],
+      "properties": {
+        "timer": {
+          "$ref": "../timer.schema.json#/$defs/IdleTimer"
+        }
+      }
+    },
+    "TimerResetMessage": {
+      "title": "TimerResetMessage",
+      "description": "The host reset a finished timer.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "roomId",
+        "version",
+        "serverTimeMs",
+        "payload"
+      ],
+      "properties": {
+        "type": {
+          "const": "TIMER_RESET"
+        },
+        "roomId": {
+          "$ref": "../common.schema.json#/$defs/RoomId"
+        },
+        "version": {
+          "$ref": "../common.schema.json#/$defs/Version"
+        },
+        "serverTimeMs": {
+          "$ref": "../common.schema.json#/$defs/EpochMs"
+        },
+        "payload": {
+          "$ref": "#/$defs/TimerResetPayload"
+        }
+      }
+    },
+    "ParticipantJoinedPayload": {
+      "title": "ParticipantJoinedPayload",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "participant"
+      ],
+      "properties": {
+        "participant": {
+          "$ref": "../room.schema.json#/$defs/Participant"
+        }
+      }
+    },
+    "ParticipantJoinedMessage": {
+      "title": "ParticipantJoinedMessage",
+      "description": "A participant joined the room with a new identity (POST /api/rooms/{code}/participants).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "roomId",
+        "version",
+        "serverTimeMs",
+        "payload"
+      ],
+      "properties": {
+        "type": {
+          "const": "PARTICIPANT_JOINED"
+        },
+        "roomId": {
+          "$ref": "../common.schema.json#/$defs/RoomId"
+        },
+        "version": {
+          "$ref": "../common.schema.json#/$defs/Version"
+        },
+        "serverTimeMs": {
+          "$ref": "../common.schema.json#/$defs/EpochMs"
+        },
+        "payload": {
+          "$ref": "#/$defs/ParticipantJoinedPayload"
+        }
+      }
+    },
+    "CommandRejectedPayload": {
+      "title": "CommandRejectedPayload",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "commandId",
+        "code",
+        "message"
+      ],
+      "properties": {
+        "commandId": {
+          "description": "The rejected command; null if its body could not be read.",
+          "oneOf": [
+            {
+              "$ref": "../common.schema.json#/$defs/CommandId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "code": {
+          "$ref": "../common.schema.json#/$defs/ErrorCode"
+        },
+        "message": {
+          "description": "In English, for developers. The UI shows the translation of code.",
+          "type": "string"
+        }
+      }
+    },
+    "CommandRejectedMessage": {
+      "title": "CommandRejectedMessage",
+      "description": "Private. A command was rejected; it changed nothing. version is the current one.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "roomId",
+        "version",
+        "serverTimeMs",
+        "payload"
+      ],
+      "properties": {
+        "type": {
+          "const": "COMMAND_REJECTED"
+        },
+        "roomId": {
+          "$ref": "../common.schema.json#/$defs/RoomId"
+        },
+        "version": {
+          "$ref": "../common.schema.json#/$defs/Version"
+        },
+        "serverTimeMs": {
+          "$ref": "../common.schema.json#/$defs/EpochMs"
+        },
+        "payload": {
+          "$ref": "#/$defs/CommandRejectedPayload"
+        }
+      }
+    },
+    "TimePongPayload": {
+      "title": "TimePongPayload",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pingId",
+        "serverTimeMs"
+      ],
+      "properties": {
+        "pingId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "serverTimeMs": {
+          "$ref": "../common.schema.json#/$defs/EpochMs"
+        }
+      },
+      "description": "serverTimeMs is the server time when the ping was answered; the client uses it to estimate the clock offset."
+    },
+    "TimePongMessage": {
+      "title": "TimePongMessage",
+      "description": "Private. Answer to time.ping; version is the current one.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "roomId",
+        "version",
+        "serverTimeMs",
+        "payload"
+      ],
+      "properties": {
+        "type": {
+          "const": "TIME_PONG"
+        },
+        "roomId": {
+          "$ref": "../common.schema.json#/$defs/RoomId"
+        },
+        "version": {
+          "$ref": "../common.schema.json#/$defs/Version"
+        },
+        "serverTimeMs": {
+          "$ref": "../common.schema.json#/$defs/EpochMs"
+        },
+        "payload": {
+          "$ref": "#/$defs/TimePongPayload"
+        }
+      }
+    }
+  }
+}
