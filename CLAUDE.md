@@ -10,7 +10,7 @@ Stack: Java 25 + Spring Boot 4 (Maven) · STOMP sobre WebSocket nativo · React 
 
 ## Estado actual
 
-Fase 1 en curso (SPEC v0.3, ADRs 0001–0025). Ya están las herramientas del repo (pnpm workspace, Makefile, commitlint, lefthook, workflow `pr-title`) el scaffold del servidor (`apps/server`: Spring Boot 4.2, reglas de ArchUnit, Spotless, JaCoCo, workflow `server`) y el reloj de fases (`room/domain/timer`: `PhaseTimer`, `PhasePlan`, `TimerState`). Todavía no hay sala, modo sincrónico, protocolo ni web. El plan de trabajo está en §8 del SPEC.
+Fase 1 en curso (SPEC v0.3, ADRs 0001–0025). Ya están las herramientas del repo (pnpm workspace, Makefile, commitlint, lefthook, workflow `pr-title`) el scaffold del servidor (`apps/server`: Spring Boot 4.2, reglas de ArchUnit, Spotless, JaCoCo, workflow `server`) el reloj de fases (`room/domain/timer`: `PhaseTimer`, `PhasePlan`, `TimerState`) y los value objects de la sala (`RoomCode`, `Nickname`, `RoomSettings`, `ExternalLink`; ids en `shared/id`). Todavía no hay agregado `Room`, modo sincrónico, protocolo ni web. El plan de trabajo está en §8 del SPEC.
 
 ## Qué leer según la tarea
 
@@ -61,12 +61,14 @@ Leé solo la sección que necesites; el SPEC es largo.
 - Los tipos TS se generan desde los esquemas (`make protocol`) y no se editan a mano. La CI falla si el código generado tiene diferencias.
 - Los ejemplos son fixtures *golden* de ambos lados.
 - Los errores siguen RFC 9457 (Problem Details), con un `code` estable del catálogo de §4.
+- Los errores de validación del dominio llevan el campo con el nombre de SPEC §3.2 (`DomainException.field()`); el adaptador lo traduce a la ruta del request.
 - Todo cambio incompatible lleva `!` y un footer `BREAKING CHANGE:`.
 
 **Testing** (SPEC §7)
 - Backend: unitarios con sufijo `*Test` (Surefire), integración con sufijo `*IT` (Failsafe).
 - Los tests de dominio cubren cada fila de la tabla de §3.3 y las reglas de §3.4, más propiedades con jqwik sobre las invariantes.
 - Los tests se nombran como reglas de negocio (por ejemplo, `mobileDisconnect_neverTriggersDomino`).
+- Sin caracteres invisibles en el código (lo verifica `SourceHygieneTest`). El formateador convierte los escapes `\uXXXX` en caracteres literales: escribilos con `Character.toString(codePoint)`.
 - No se usa `sleep`: los tests esperan con Awaitility o con las esperas de Playwright, y usan duraciones cortas configuradas por perfil.
 - Los mismos ejemplos de `packages/protocol/examples/` alimentan los tests del backend y del frontend.
 
