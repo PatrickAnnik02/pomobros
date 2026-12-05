@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Estado** | Borrador v0.3 — fase 1 en curso, sin código de la aplicación |
+| **Estado** | Borrador v0.3 — fase 1 en curso |
 | **Fecha** | 2026-12-04 |
 | **Alcance** | MVP: modo sincrónico |
 | **ADRs** | [`docs/adr/`](docs/adr/README.md) |
@@ -13,7 +13,7 @@ Pomobros es un Pomodoro social para estudiar en grupo. Este documento define el 
 
 | Versión | Cambios |
 |---|---|
-| v0.3 | Se confirman las reglas de expulsión (incluida la excepción anti-trampa del Dominó). Nuevo **cierre de la sala a nuevas entradas** (`room.lock` / `room.unlock`). Se confirma que el anfitrión que vuelve tras el traspaso sigue como miembro. Se confirman la retención móvil (2 h) y la expiración de la sala (15 min). Se confirma que, con la sala cerrada, los retirados (por salida, gracia o retención) vuelven con su token; en consecuencia, los apodos quedan reservados por su registro mientras viva la sala y el cliente conserva el token tras "Salir". **Convenciones del repositorio**: commits y PRs en inglés con Conventional Commits. ADRs 0024 y 0025. Se suman a la estructura del repo `CLAUDE.md` (guía para Claude Code), `README.md`, `.editorconfig` y `.gitignore`. Bootstrap del monorepo: versiones de Node y pnpm, política de dependencias JS y comandos `make install` / `make hooks` (§2). Scaffold del servidor: versiones de Java, Boot y Maven, formato con palantir-java-format, compatibilidad verificada con JUnit 6 y comandos `make test` / `make format` (§2). Reloj: el skip del recreo del último ciclo pasa a `Finished`; `phaseSeq` aumenta con cada cambio de estado; contrato de `PhaseTimer` (§3.3). Value objects de la sala: decodificación Crockford de `RoomCode`, apodos sin controles bidireccionales, mínimo de 1 s con duraciones cortas, normalización de `ExternalLink` y campo en los errores de validación (§3.2, §4.2); sin caracteres invisibles en el código (§7.2). |
+| v0.3 | Se confirman las reglas de expulsión (incluida la excepción anti-trampa del Dominó). Nuevo **cierre de la sala a nuevas entradas** (`room.lock` / `room.unlock`). Se confirma que el anfitrión que vuelve tras el traspaso sigue como miembro. Se confirman la retención móvil (2 h) y la expiración de la sala (15 min). Se confirma que, con la sala cerrada, los retirados (por salida, gracia o retención) vuelven con su token; en consecuencia, los apodos quedan reservados por su registro mientras viva la sala y el cliente conserva el token tras "Salir". **Convenciones del repositorio**: commits y PRs en inglés con Conventional Commits. ADRs 0024 y 0025. Se suman a la estructura del repo `CLAUDE.md` (guía para Claude Code), `README.md`, `.editorconfig` y `.gitignore`. Bootstrap del monorepo: versiones de Node y pnpm, política de dependencias JS y comandos `make install` / `make hooks` (§2). Scaffold del servidor: versiones de Java, Boot y Maven, formato con palantir-java-format, compatibilidad verificada con JUnit 6 y comandos `make test` / `make format` (§2). Reloj: el skip del recreo del último ciclo pasa a `Finished`; `phaseSeq` aumenta con cada cambio de estado; contrato de `PhaseTimer` (§3.3). Value objects de la sala: decodificación Crockford de `RoomCode`, apodos sin controles bidireccionales, mínimo de 1 s con duraciones cortas, normalización de `ExternalLink` y campo en los errores de validación (§3.2, §4.2); sin caracteres invisibles en el código (§7.2). Agregado `Room` y modo sincrónico: contrato de `Room` (catch-up previo, `version = 0` al crear, orden de los rechazos), el rol se deriva de `hostId`, `RoomRules` para las constantes de dominio, `TokenHash` en hexadecimal (§3.2, §3.3); nuevo evento **`TIMER_RESET`** y `TIMER_FINISHED` también por skip del último recreo (§3.5, §4.6); al unirse, `ROOM_FULL` se informa antes que `NICKNAME_TAKEN` (§4.2); los modos viven en el paquete de `RoomMode`, porque una interfaz sellada sin módulos solo admite clases de su paquete (§2). |
 | v0.2 | Gracia de 60 s solo en escritorio; en móvil solo cuenta la salida explícita (con detección del tipo de cliente). Tiempo de micro-meta configurable (sin meta / 30 / 60 / 90 s). **Se elimina el chat de texto**; queda solo el link externo, validado. Expulsión de participantes por el anfitrión. Capacidad fija de 16. Código y protocolo en inglés; UI y docs en español con i18n. **Maven** en lugar de Gradle. Se crean los ADRs. |
 | v0.1 | Primer borrador. |
 
@@ -131,8 +131,7 @@ pomobros/
 │   │       │       ├── domain/         # NÚCLEO PURO: sin Spring, sin Jackson, sin I/O
 │   │       │       │   ├── Room.java, Participant.java, RoomSettings.java, ExternalLink.java, ...
 │   │       │       │   ├── timer/      # PhaseTimer, TimerState (sealed), Phase, PhasePlan
-│   │       │       │   ├── mode/       # RoomMode (sealed), políticas, ModeCommand
-│   │       │       │   │   └── sync/   # SynchronousMode (MVP)
+│   │       │       │   ├── mode/       # RoomMode (sealed), SynchronousMode (MVP), políticas, ModeCommand
 │   │       │       │   └── event/      # DomainEvent (sealed)
 │   │       │       ├── application/    # casos de uso + puertos
 │   │       │       │   ├── RoomService.java
@@ -223,7 +222,7 @@ pomobros/
 **Integración del contrato con Maven:** `apps/server/pom.xml` declara `../../packages/protocol` como `testResource` (con `targetPath` `protocol/`). Así los tests del backend leen esquemas y ejemplos desde el classpath, sin copiarlos.
 
 **Cómo crece la estructura:**
-- **Nuevo modo de sala**: un paquete nuevo `room/domain/mode/<modo>/` + sus comandos y eventos en `packages/protocol/schemas/` + una carpeta `features/room/modes/<modo>/` en el frontend. No se toca `Room`, ni la infraestructura WS, ni el repositorio.
+- **Nuevo modo de sala**: una clase nueva en `room/domain/mode/` (sin módulos JPMS, una interfaz sellada solo admite clases de su mismo paquete; las piezas propias del modo pueden ir en un subpaquete) + sus comandos y eventos en `packages/protocol/schemas/` + una carpeta `features/room/modes/<modo>/` en el frontend. No se toca `Room`, ni la infraestructura WS, ni el repositorio.
 - **Módulos Maven**: si el dominio crece, `apps/server` puede convertirse en un multi-módulo (`pomobros-domain`, `pomobros-app`) con un POM agregador; los límites de paquetes que ya impone ArchUnit hacen barato ese cambio.
 - **PWA**: se suma en `apps/web` (manifest + service worker con `vite-plugin-pwa`); si diverge mucho del web, puede extraerse a `apps/pwa` reutilizando `packages/protocol` y un futuro `packages/client-core` (realtime + state + i18n).
 - **Persistencia**: un adaptador nuevo en `infrastructure/persistence/` que implemente `RoomRepository`; el dominio no cambia.
@@ -312,13 +311,14 @@ classDiagram
       RoomLifecycle lifecycle
       long version
       Instant createdAt
-      +handle(command, actor, now) List~DomainEvent~
-      +onDeadline(deadline, now) List~DomainEvent~
+      +join(newParticipant, now) List~RoomEvent~
+      +handle(command, actor, now) List~RoomEvent~
+      +advanceIfDue(now) List~RoomEvent~
+      +nextDeadline() Optional~Instant~
     }
     class Participant {
       ParticipantId id
       Nickname nickname
-      Role role
       ClientKind clientKind
       Presence presence
       TokenHash tokenHash
@@ -333,8 +333,9 @@ classDiagram
     }
     class RoomMode {
       <<sealed interface>>
-      +handle(cmd, ctx) ModeOutcome
-      +onDeadline(deadline, ctx) ModeOutcome
+      +handle(cmd, ctx) List~DomainEvent~
+      +advanceIfDue(now) List~DomainEvent~
+      +nextDeadline() Optional~Instant~
       +onPresenceChanged(p, ctx) ModeOutcome
       +onParticipantRemoved(p, reason, ctx) ModeOutcome
       +goalPolicy() GoalPolicy
@@ -368,6 +369,8 @@ classDiagram
     Participant *-- Presence
 ```
 
+El rol (`HOST` o `MEMBER`) no se guarda en `Participant`: la sala lo deriva de `hostId`, así siempre hay exactamente un anfitrión. Los métodos de `Room` y `RoomMode` del diagrama son los de la fase 1; la fase 2 suma los de presencia, expulsión y metas.
+
 `LeaveReason` ∈ `LEFT` (salida explícita), `DISCONNECT_TIMEOUT` (escritorio, venció la gracia), `INACTIVE_TIMEOUT` (móvil, venció la retención), `KICKED`. El modelo conserva a los participantes retirados mientras viva la sala (para el reingreso con token y la reserva de apodos), pero solo los no retirados cuentan para la capacidad y aparecen en el snapshot.
 
 **Value objects (inmutables, validados en construcción):**
@@ -383,9 +386,9 @@ classDiagram
 | `ExternalLink` | URL absoluta según RFC 3986; esquema **`https`** exclusivamente; host obligatorio; **sin userinfo** (`https://discord.com@evil.example` se rechaza); sin caracteres de control ni espacios; máximo 2048 caracteres; el host IDN se normaliza a Punycode (ACE) para guardarlo y mostrarlo, lo que evita confusiones con caracteres parecidos (homógrafos). Se guarda normalizada: esquema y host en minúsculas, el puerto 443 se omite, y los caracteres no ASCII de ruta, query y fragmento se codifican con `%`. También se rechazan los caracteres de formato invisibles (por ejemplo, U+200B o U+202E). Expone `displayHost()` (host en ACE, sin `www.`). No se verifica que el destino exista. |
 | `PhasePlan` | Se construye a partir de `RoomSettings`: dado el ciclo y la fase actual, devuelve la fase siguiente y su duración, o nada si el reloj tiene que terminar. Omite `PLANNING` si `planningMs = 0`. Solo valida que el plan sea coherente (duraciones positivas en milisegundos enteros, `longBreakEvery ≥ 1`, `targetCycles ≥ 1`); los rangos de producto los valida `RoomSettings`. |
 | `Goal` | `participantId`, `cycle`, `text` (de 1 a 140 caracteres), `result: ACHIEVED | NOT_ACHIEVED | null`. |
-| `TokenHash` | SHA-256 del token de reconexión. El token en claro nunca se guarda. |
+| `TokenHash` | SHA-256 del token de reconexión (sus bytes UTF-8), en 64 caracteres hexadecimales en minúscula. El token en claro nunca se guarda; la sala encuentra al participante por el hash del token que presenta. |
 
-**Constantes de dominio** (configurables en `application.yml`, no por sala): `capacity = 16`, `gracePeriod = 60 s`, `mobileRetention = 2 h`, `emptyRoomTtl = 15 min`, `roomHardTtl = 12 h`.
+**Constantes de dominio** (configurables en `application.yml`, no por sala): `capacity = 16`, `gracePeriod = 60 s`, `mobileRetention = 2 h`, `emptyRoomTtl = 15 min`, `roomHardTtl = 12 h`. La aplicación se las pasa a cada sala al crearla como `RoomRules` (en la fase 1, solo `capacity`).
 
 ### 3.3 Máquina de estados del reloj (`PhaseTimer`)
 
@@ -440,7 +443,7 @@ stateDiagram-v2
 | cualquiera | comando no listado | — | — | se rechaza: `INVALID_TRANSITION` |
 
 **Invariantes** (verificadas con tests basados en propiedades, §7):
-1. `version` de la sala es estrictamente creciente; cada cambio de estado observable la incrementa en 1.
+1. `version` de la sala es estrictamente creciente; cada cambio de estado observable la incrementa en 1. Una sala recién creada tiene `version = 0` (crearla no emite eventos) y su primer evento lleva la 1.
 2. En `Running`: `endsAt > startedAt` y `endsAt − startedAt ≤ duración de la fase`.
 3. `phaseSeq` aumenta en 1 con cada cambio de estado del reloj: transición de fase, pausa, reanudación, stop y reset. Un plazo programado con un `phaseSeq` viejo es inofensivo.
 4. `streak.current ≥ 0`, `streak.best ≥ streak.current`.
@@ -460,6 +463,13 @@ stateDiagram-v2
 - **Precisión de milisegundos:** los instantes se truncan a milisegundos, la precisión del protocolo.
 - **Reloj que retrocede:** en una fase en curso, `now` nunca se toma como anterior a su `startedAt`, así ninguna fase dura más de lo planeado.
 - **Cambio de plan:** solo con el reloj en `Idle`; si no, se rechaza con `TIMER_MUST_BE_IDLE`. No cambia el `phaseSeq`.
+
+**Contrato de `Room`** (`room/domain`):
+- **Primero el catch-up, también en la sala.** Antes de cualquier mutación en `now` (comando, unión), quien la llama aplica `room.advanceIfDue(now)`; una mutación con algo vencido sin procesar falla con `IllegalStateException`. Los eventos del catch-up se publican aunque el comando que sigue se rechace.
+- **Atómica:** una llamada rechazada lanza `DomainException` y no cambia nada (ni la `version`).
+- **Orden de los rechazos de un comando:** primero el rol (`NOT_HOST`), después las reglas del modo. En el modo sincrónico, un `skip` con un `expectedPhaseSeq` viejo se rechaza con `STALE_PHASE` antes que con `NOT_ALLOWED_IN_STRICT_FOCUS`: el anfitrión quería saltar una fase que ya terminó, no el foco en curso.
+- **Un evento por llamada al reloj:** cada comando de reloj emite un evento, y el catch-up emite uno solo con el estado final, aunque haya cruzado varias fases (§5.2). Si el reloj termina, por plazo o por `skip` del último recreo, el evento es `TIMER_FINISHED` en lugar de `PHASE_CHANGED`.
+- **Unirse:** `ROOM_FULL` se informa antes que `NICKNAME_TAKEN` (§4.2).
 
 ### 3.4 Reglas del modo sincrónico
 
@@ -534,7 +544,7 @@ Mientras está `Disconnected`, el participante ocupa lugar en la capacidad. Su a
 
 ### 3.5 Eventos de dominio
 
-`DomainEvent` es un tipo sellado; cada evento lleva la `version` de la sala tras aplicarlo. La infraestructura los traduce a mensajes STOMP (§4.6). Lista del MVP: `ParticipantJoined`, `ParticipantPresenceChanged`, `ParticipantLeft`, `ParticipantKicked`, `HostChanged`, `RoomLockChanged`, `SettingsUpdated`, `PhaseChanged`, `TimerPaused`, `TimerResumed`, `TimerStopped`, `TimerFinished`, `GoalUpdated`, `GoalResultReported`, `StreakUpdated`, `DominoTriggered`, `RoomClosed`.
+`DomainEvent` es un tipo sellado; cada evento lleva la `version` de la sala tras aplicarlo. La infraestructura los traduce a mensajes STOMP (§4.6). Lista del MVP: `ParticipantJoined`, `ParticipantPresenceChanged`, `ParticipantLeft`, `ParticipantKicked`, `HostChanged`, `RoomLockChanged`, `SettingsUpdated`, `PhaseChanged`, `TimerPaused`, `TimerResumed`, `TimerStopped`, `TimerFinished`, `TimerReset`, `GoalUpdated`, `GoalResultReported`, `StreakUpdated`, `DominoTriggered`, `RoomClosed`.
 
 ### 3.6 Extensión a modos no sincrónicos
 
@@ -583,6 +593,8 @@ Base `/api`. Los errores usan **RFC 9457 Problem Details** (`application/problem
 | `GET /api/rooms/{code}` | Vista previa antes de unirse | `200`, `404` |
 | `POST /api/rooms/{code}/participants` | Unirse con apodo | `201`, `404`, `423 ROOM_LOCKED`, `409 NICKNAME_TAKEN`, `409 ROOM_FULL`, `429` |
 | `POST /api/rooms/{roomId}/leave` | Salida explícita por `navigator.sendBeacon` (token en el body) | `204` |
+
+Al unirse, las condiciones se verifican en este orden: `423 ROOM_LOCKED`, `409 ROOM_FULL` y `409 NICKNAME_TAKEN`. Si la sala está llena, cambiar el apodo no ayudaría, así que se informa primero la falta de lugar.
 
 ```http
 POST /api/rooms
@@ -799,7 +811,7 @@ Se listan solo los participantes no retirados. Para un `DISCONNECTED`, `removalA
 ```
 `cause` ∈ `START | DEADLINE | SKIP`. Cuando termina un foco, `previousBlock = { "cycle": 4, "outcome": "COMPLETED" | "SKIPPED" | "BROKEN" }`. Nótese que `startedAtMs` es exactamente el `endsAtMs` de la fase anterior, aunque `serverTimeMs` sea unos milisegundos posterior.
 
-**`TIMER_PAUSED` / `TIMER_RESUMED` / `TIMER_STOPPED` / `TIMER_FINISHED`**: payload `{ "timer": { … } }` con el reloj resultante. En pausa: `status: "PAUSED"`, `endsAtMs: null`, `remainingMs: 734512`.
+**`TIMER_PAUSED` / `TIMER_RESUMED` / `TIMER_STOPPED` / `TIMER_FINISHED` / `TIMER_RESET`**: payload `{ "timer": { … } }` con el reloj resultante. En pausa: `status: "PAUSED"`, `endsAtMs: null`, `remainingMs: 734512`. `TIMER_FINISHED` se emite cuando termina el recreo del último ciclo, por su plazo o por `skip`, en lugar de `PHASE_CHANGED`. `TIMER_RESET` es el `reset` del anfitrión (`Finished` → `Idle`).
 
 **`PARTICIPANT_JOINED`**
 ```json
