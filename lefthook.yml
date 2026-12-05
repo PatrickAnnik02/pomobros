@@ -1,0 +1,6 @@
+# Optional local hooks (ADR 0025). Install them with `make hooks`.
+# CI runs the same commitlint check in .github/workflows/pr-title.yml.
+commit-msg:
+  commands:
+    commitlint:
+      run: pnpm exec commitlint --edit {1}

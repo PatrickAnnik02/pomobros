@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Estado** | Borrador v0.3 — planificación, sin código |
+| **Estado** | Borrador v0.3 — fase 1 en curso, sin código de la aplicación |
 | **Fecha** | 2026-12-04 |
 | **Alcance** | MVP: modo sincrónico |
 | **ADRs** | [`docs/adr/`](docs/adr/README.md) |
@@ -13,7 +13,7 @@ Pomobros es un Pomodoro social para estudiar en grupo. Este documento define el 
 
 | Versión | Cambios |
 |---|---|
-| v0.3 | Se confirman las reglas de expulsión (incluida la excepción anti-trampa del Dominó). Nuevo **cierre de la sala a nuevas entradas** (`room.lock` / `room.unlock`). Se confirma que el anfitrión que vuelve tras el traspaso sigue como miembro. Se confirman la retención móvil (2 h) y la expiración de la sala (15 min). Se confirma que, con la sala cerrada, los retirados (por salida, gracia o retención) vuelven con su token; en consecuencia, los apodos quedan reservados por su registro mientras viva la sala y el cliente conserva el token tras "Salir". **Convenciones del repositorio**: commits y PRs en inglés con Conventional Commits. ADRs 0024 y 0025. Se suman a la estructura del repo `CLAUDE.md` (guía para Claude Code), `README.md`, `.editorconfig` y `.gitignore`. |
+| v0.3 | Se confirman las reglas de expulsión (incluida la excepción anti-trampa del Dominó). Nuevo **cierre de la sala a nuevas entradas** (`room.lock` / `room.unlock`). Se confirma que el anfitrión que vuelve tras el traspaso sigue como miembro. Se confirman la retención móvil (2 h) y la expiración de la sala (15 min). Se confirma que, con la sala cerrada, los retirados (por salida, gracia o retención) vuelven con su token; en consecuencia, los apodos quedan reservados por su registro mientras viva la sala y el cliente conserva el token tras "Salir". **Convenciones del repositorio**: commits y PRs en inglés con Conventional Commits. ADRs 0024 y 0025. Se suman a la estructura del repo `CLAUDE.md` (guía para Claude Code), `README.md`, `.editorconfig` y `.gitignore`. Bootstrap del monorepo: versiones de Node y pnpm, política de dependencias JS y comandos `make install` / `make hooks` (§2). |
 | v0.2 | Gracia de 60 s solo en escritorio; en móvil solo cuenta la salida explícita (con detección del tipo de cliente). Tiempo de micro-meta configurable (sin meta / 30 / 60 / 90 s). **Se elimina el chat de texto**; queda solo el link externo, validado. Expulsión de participantes por el anfitrión. Capacidad fija de 16. Código y protocolo en inglés; UI y docs en español con i18n. **Maven** en lugar de Gradle. Se crean los ADRs. |
 | v0.1 | Primer borrador. |
 
@@ -179,7 +179,8 @@ pomobros/
 ├── package.json                        # raíz: solo herramientas del repo (commitlint, lefthook)
 ├── commitlint.config.js                # @commitlint/config-conventional + scopes del repo
 ├── lefthook.yml                        # hook commit-msg local (opcional, mismo chequeo que la CI)
-├── pnpm-workspace.yaml                 # apps/web + packages/protocol
+├── pnpm-workspace.yaml                 # apps/web + packages/protocol; scripts de instalación aprobados
+├── pnpm-lock.yaml
 ├── README.md                           # presentación del proyecto (convenciones en la fase 1, portfolio en la fase 3)
 ├── SPEC.md
 └── LICENSE
@@ -189,11 +190,21 @@ pomobros/
 
 | Comando | Qué hace |
 |---|---|
+| `make` / `make help` | Lista los comandos disponibles |
+| `make install` | `pnpm install --frozen-lockfile` (herramientas del repo y paquetes JS) |
+| `make hooks` | Instala los hooks locales opcionales (`lefthook install`) |
 | `make dev` | `apps/server/mvnw spring-boot:run -Dspring-boot.run.profiles=dev` + `pnpm --filter web dev` en paralelo |
 | `make test` | `apps/server/mvnw verify` (unit + integración + ArchUnit + Spotless + JaCoCo) y `pnpm -r lint typecheck test` |
 | `make e2e` | Levanta el backend (perfil `e2e`) y corre `pnpm --filter web e2e` |
 | `make build` | `pnpm --filter web build` → copia la SPA a los recursos estáticos → `mvnw -DskipTests package` |
 | `make protocol` | Regenera los tipos TS desde los esquemas |
+
+`make install` y `make hooks` existen desde el bootstrap del monorepo. El resto se suma junto con la parte que usan: el servidor, la web o el protocolo.
+
+**Herramientas JS:**
+- **Versiones:** Node.js 26 (LTS), fijado en `engines` de `package.json`, que la CI usa como `node-version-file`. pnpm 12, con la versión exacta en `packageManager`. Las dependencias se fijan con versión exacta y el lockfile se commitea.
+- **Antigüedad mínima de las versiones:** pnpm rechaza versiones recién publicadas, como protección contra ataques a la cadena de suministro. Esa protección no se saltea con excepciones (`minimumReleaseAgeExclude`): si la versión más nueva es demasiado reciente, se usa la anterior.
+- **Scripts de instalación:** se aprueban o rechazan uno por uno en `allowBuilds` de `pnpm-workspace.yaml`. Por ejemplo, el `postinstall` de lefthook se rechaza porque los hooks son opcionales y se instalan con `make hooks`.
 
 **Integración del contrato con Maven:** `apps/server/pom.xml` declara `../../packages/protocol` como `testResource` (con `targetPath` `protocol/`). Así los tests del backend leen esquemas y ejemplos desde el classpath, sin copiarlos.
 
@@ -241,7 +252,8 @@ Detalle y justificación en el [ADR 0025](docs/adr/0025-conventional-commits-en-
 
 **Verificación automática**
 - CI (`pr-title.yml`): valida el título del PR con commitlint (`@commitlint/config-conventional` + la lista de scopes de `commitlint.config.js`) y los mensajes de todos los commits del PR.
-- Local (opcional): hook `commit-msg` con lefthook, que ejecuta el mismo commitlint.
+- Local (opcional): hook `commit-msg` con lefthook, que ejecuta el mismo commitlint. Se instala con `make hooks`.
+- commitlint no puede exigir el footer `BREAKING CHANGE:` en el título del PR, porque el título no tiene footer: ese footer va en la descripción del PR, que se convierte en el cuerpo del commit de squash, y se controla en la revisión.
 - El formato convencional habilita, más adelante, un changelog y versionado automáticos (por ejemplo, con release-please); no forma parte del MVP.
 
 ---

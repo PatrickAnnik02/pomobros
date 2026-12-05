@@ -10,7 +10,7 @@ Stack: Java 25 + Spring Boot 4 (Maven) · STOMP sobre WebSocket nativo · React 
 
 ## Estado actual
 
-Planificación terminada (SPEC v0.3, ADRs 0001–0025). Todavía no hay código. El plan de trabajo está en §8 del SPEC.
+Fase 1 en curso (SPEC v0.3, ADRs 0001–0025). Las herramientas del repo ya están: pnpm workspace, Makefile, commitlint, lefthook y el workflow `pr-title`. Todavía no hay código de la aplicación. El plan de trabajo está en §8 del SPEC.
 
 ## Qué leer según la tarea
 
@@ -69,6 +69,11 @@ Leé solo la sección que necesites; el SPEC es largo.
 - No se usa `sleep`: los tests esperan con Awaitility o con las esperas de Playwright, y usan duraciones cortas configuradas por perfil.
 - Los mismos ejemplos de `packages/protocol/examples/` alimentan los tests del backend y del frontend.
 
+**Dependencias JS** (SPEC §2, *Herramientas JS*)
+- Node.js 26 y pnpm 12. Las versiones se fijan exactas y el lockfile se commitea.
+- No agregues excepciones a la antigüedad mínima de pnpm (`minimumReleaseAgeExclude`). Si una versión es demasiado nueva, usá la anterior.
+- Todo script de instalación de una dependencia se aprueba o rechaza explícitamente en `allowBuilds` de `pnpm-workspace.yaml`, con un comentario que explique por qué.
+
 ## Decisiones y documentación
 
 - Si una tarea exige una decisión de producto o de arquitectura que el SPEC no cubre, o si algo es ambiguo, preguntá antes de decidir.
@@ -78,4 +83,11 @@ Leé solo la sección que necesites; el SPEC es largo.
 
 ## Comandos
 
-Se agregan cuando exista el Makefile, como parte del entregable *Convenciones del repo* de la fase 1 (SPEC §8). Los previstos son `make dev`, `make test`, `make e2e`, `make build` y `make protocol` (SPEC §2).
+| Comando | Qué hace |
+|---|---|
+| `make` | Lista los comandos disponibles |
+| `make install` | Instala las herramientas JS desde el lockfile |
+| `make hooks` | Instala el hook opcional `commit-msg` (commitlint) |
+| `printf '%s' "<mensaje>" \| pnpm exec commitlint` | Valida un mensaje de commit o un título de PR |
+
+`make dev`, `make test`, `make e2e`, `make build` y `make protocol` se suman con el servidor, la web y el protocolo (SPEC §2). Cuando existan, agregalos a esta tabla.

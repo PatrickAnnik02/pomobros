@@ -1,0 +1,10 @@
+# JS packages of the monorepo (SPEC §2). The Java server is built with Maven, not pnpm.
+packages:
+  - apps/web
+  - packages/protocol
+
+# Dependency install scripts must be approved explicitly (pnpm 12 fails on unreviewed ones).
+allowBuilds:
+  # lefthook's postinstall would install the git hooks automatically; they are opt-in
+  # (ADR 0025), so they are installed with `make hooks` instead.
+  lefthook: false
