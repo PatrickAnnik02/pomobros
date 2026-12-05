@@ -5,8 +5,12 @@ package dev.pomobros.shared.error;
  * Codes are added as the rules that produce them are implemented.
  */
 public enum ErrorCode {
+    /** The command is reserved to the host (SPEC §3.3, §4.5). */
+    NOT_HOST,
     /** The command is not valid in the current state (SPEC §3.3). */
     INVALID_TRANSITION,
+    /** Pause and skip are not allowed during focus in a strict room (SPEC §3.3). */
+    NOT_ALLOWED_IN_STRICT_FOCUS,
     /** The command refers to a phase that already ended ({@code expectedPhaseSeq} is not the current one). */
     STALE_PHASE,
     /** The change needs the timer to be idle (stopped). */
@@ -14,5 +18,9 @@ public enum ErrorCode {
     /** A value does not meet its rules (SPEC §3.2). */
     VALIDATION_FAILED,
     /** The external link is not an absolute {@code https} URL without credentials (SPEC §3.2). */
-    INVALID_EXTERNAL_LINK
+    INVALID_EXTERNAL_LINK,
+    /** Another participant of the room already has, or had, that nickname (SPEC §3.2). */
+    NICKNAME_TAKEN,
+    /** The room already has as many participants as its capacity allows (SPEC §3.2). */
+    ROOM_FULL
 }

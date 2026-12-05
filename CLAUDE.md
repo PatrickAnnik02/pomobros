@@ -10,7 +10,7 @@ Stack: Java 25 + Spring Boot 4 (Maven) · STOMP sobre WebSocket nativo · React 
 
 ## Estado actual
 
-Fase 1 en curso (SPEC v0.3, ADRs 0001–0025). Ya están las herramientas del repo (pnpm workspace, Makefile, commitlint, lefthook, workflow `pr-title`) el scaffold del servidor (`apps/server`: Spring Boot 4.2, reglas de ArchUnit, Spotless, JaCoCo, workflow `server`) el reloj de fases (`room/domain/timer`: `PhaseTimer`, `PhasePlan`, `TimerState`) y los value objects de la sala (`RoomCode`, `Nickname`, `RoomSettings`, `ExternalLink`; ids en `shared/id`). Todavía no hay agregado `Room`, modo sincrónico, protocolo ni web. El plan de trabajo está en §8 del SPEC.
+Fase 1 en curso (SPEC v0.3, ADRs 0001–0025). Ya están las herramientas del repo (pnpm workspace, Makefile, commitlint, lefthook, workflow `pr-title`) el scaffold del servidor (`apps/server`: Spring Boot 4.2, reglas de ArchUnit, Spotless, JaCoCo, workflow `server`) el reloj de fases (`room/domain/timer`: `PhaseTimer`, `PhasePlan`, `TimerState`) los value objects de la sala (`RoomCode`, `Nickname`, `RoomSettings`, `ExternalLink`, `TokenHash`; ids en `shared/id`) y el agregado `Room` con el modo sincrónico (`room/domain/mode`: `RoomMode`, `SynchronousMode`; eventos en `room/domain/event`), sin presencia avanzada, comprometidos, racha ni Dominó (fase 2). Todavía no hay protocolo, capa de aplicación (`RoomService`, REST, STOMP) ni web. El plan de trabajo está en §8 del SPEC.
 
 ## Qué leer según la tarea
 
@@ -48,12 +48,12 @@ Leé solo la sección que necesites; el SPEC es largo.
 - `domain` es Java puro: sin Spring, sin Jackson, sin I/O.
 - Los puertos están en `application`: `RoomRepository`, `DeadlineScheduler`, `RoomEventPublisher`, `TokenIssuer`. Los adaptadores están en `infrastructure`.
 - ArchUnit hace cumplir las dependencias permitidas, en `apps/server/src/test/java/dev/pomobros/ArchitectureTest.java`. Si falla, se corrige el diseño, no el test.
-- Los modos de sala implementan la interfaz sellada `RoomMode` ([ADR 0006](docs/adr/0006-modo-de-sala-como-interfaz-sellada.md)). Sumar un modo no toca `Room`, ni la infraestructura WS, ni el repositorio (SPEC §2 y §3.6).
+- Los modos de sala implementan la interfaz sellada `RoomMode` ([ADR 0006](docs/adr/0006-modo-de-sala-como-interfaz-sellada.md)) y viven en su mismo paquete, `room/domain/mode`: sin módulos JPMS, una interfaz sellada no admite clases de otro paquete. Sumar un modo no toca `Room`, ni la infraestructura WS, ni el repositorio (SPEC §2 y §3.6).
 
 **Reloj y concurrencia** ([ADR 0001](docs/adr/0001-reloj-autoritativo-con-deadlines-absolutos.md), [0008](docs/adr/0008-lock-por-sala-y-version-monotonica.md), [0014](docs/adr/0014-epoch-ms-en-el-protocolo.md))
 - El servidor es la fuente de verdad. Los tiempos viajan como deadlines absolutos en epoch ms (`startedAtMs`, `endsAtMs`); no hay ticks.
 - Toda mutación de una sala (comando, plazo o presencia) ocurre bajo su lock. Cada cambio observable incrementa `version` en 1, y los eventos se publican dentro del lock, en orden de versión.
-- `PhaseTimer` no conoce el modo estricto, y antes de cada comando de reloj se aplica `advanceIfDue(now)` (SPEC §3.3, *Contrato de `PhaseTimer`*).
+- `PhaseTimer` no conoce el modo estricto. Antes de cada mutación de una sala se aplica `room.advanceIfDue(now)`, y sus eventos se publican aunque el comando que sigue se rechace (SPEC §3.3, *Contrato de `PhaseTimer`* y *Contrato de `Room`*).
 - El tiempo es una dependencia. Nada en `domain` ni en `application` llama a `Instant.now()` ni a `System.currentTimeMillis()`. Se inyecta `java.time.InstantSource`, que en los tests es uno falso (SPEC §5.2 y §7.2), y ArchUnit lo hace cumplir.
 
 **Contrato** ([ADR 0012](docs/adr/0012-contrato-en-json-schema.md))

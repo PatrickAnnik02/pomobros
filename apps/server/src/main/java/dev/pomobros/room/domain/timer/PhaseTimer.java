@@ -58,6 +58,16 @@ public final class PhaseTimer {
         return phaseSeq;
     }
 
+    /** The current state, its {@code phaseSeq} and the planned duration of the current phase. */
+    public TimerSnapshot snapshot() {
+        Optional<Duration> phaseDuration = switch (state) {
+            case Running running -> Optional.of(plan.durationOf(running.phase()));
+            case Paused paused -> Optional.of(plan.durationOf(paused.phase()));
+            case Idle _, Finished _ -> Optional.empty();
+        };
+        return new TimerSnapshot(state, phaseSeq, phaseDuration);
+    }
+
     /** The end of the running phase, if a phase is running. */
     public Optional<TimerDeadline> nextDeadline() {
         return state instanceof Running running
