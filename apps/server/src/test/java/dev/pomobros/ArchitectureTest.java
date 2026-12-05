@@ -13,9 +13,8 @@ import com.tngtech.archunit.lang.ArchRule;
 /**
  * Architecture rules of the light hexagonal architecture (ADR 0007) and of time as a dependency (SPEC §7.2).
  *
- * <p>The domain, application and infrastructure packages do not exist yet, so the rules about them allow an empty
- * selection for now. Once the first classes exist, remove {@code allowEmptyShould} so that a typo in a package pattern
- * cannot silently disable a rule.
+ * <p>Every rule fails if its selection is empty (ArchUnit's default), so a typo in a package pattern cannot silently
+ * disable it. Layers that have no classes yet are optional in {@link #layersPointInwards}.
  */
 @AnalyzeClasses(packages = "dev.pomobros", importOptions = ImportOption.DoNotIncludeTests.class)
 class ArchitectureTest {
@@ -27,8 +26,7 @@ class ArchitectureTest {
             .should()
             .dependOnClassesThat()
             .resideInAnyPackage("org.springframework..", "com.fasterxml.jackson..", "tools.jackson..", "jakarta..")
-            .because("the domain is plain Java, without Spring, Jackson or I/O (ADR 0007)")
-            .allowEmptyShould(true);
+            .because("the domain is plain Java, without Spring, Jackson or I/O (ADR 0007)");
 
     @ArchTest
     static final ArchRule sharedDoesNotDependOnSpring = noClasses()
@@ -37,8 +35,7 @@ class ArchitectureTest {
             .should()
             .dependOnClassesThat()
             .resideInAPackage("org.springframework..")
-            .because("shared holds ids, errors and utilities without Spring (SPEC §2)")
-            .allowEmptyShould(true);
+            .because("shared holds ids, errors and utilities without Spring (SPEC §2)");
 
     @ArchTest
     static final ArchRule layersPointInwards = layeredArchitecture()
@@ -64,8 +61,7 @@ class ArchitectureTest {
             .resideOutsideOfPackage("..infrastructure..")
             .should()
             .callMethodWhere(readsTheSystemClock())
-            .because("time is a dependency: inject java.time.InstantSource (SPEC §7.2)")
-            .allowEmptyShould(true);
+            .because("time is a dependency: inject java.time.InstantSource (SPEC §7.2)");
 
     private static DescribedPredicate<JavaMethodCall> readsTheSystemClock() {
         return DescribedPredicate.describe("read the system clock", call -> {
