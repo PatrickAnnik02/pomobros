@@ -8,6 +8,7 @@ target/
 
 # Test and coverage reports
 coverage/
+.jqwik-database
 playwright-report/
 test-results/
 blob-report/

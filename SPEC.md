@@ -13,7 +13,7 @@ Pomobros es un Pomodoro social para estudiar en grupo. Este documento define el 
 
 | Versión | Cambios |
 |---|---|
-| v0.3 | Se confirman las reglas de expulsión (incluida la excepción anti-trampa del Dominó). Nuevo **cierre de la sala a nuevas entradas** (`room.lock` / `room.unlock`). Se confirma que el anfitrión que vuelve tras el traspaso sigue como miembro. Se confirman la retención móvil (2 h) y la expiración de la sala (15 min). Se confirma que, con la sala cerrada, los retirados (por salida, gracia o retención) vuelven con su token; en consecuencia, los apodos quedan reservados por su registro mientras viva la sala y el cliente conserva el token tras "Salir". **Convenciones del repositorio**: commits y PRs en inglés con Conventional Commits. ADRs 0024 y 0025. Se suman a la estructura del repo `CLAUDE.md` (guía para Claude Code), `README.md`, `.editorconfig` y `.gitignore`. Bootstrap del monorepo: versiones de Node y pnpm, política de dependencias JS y comandos `make install` / `make hooks` (§2). Scaffold del servidor: versiones de Java, Boot y Maven, formato con palantir-java-format, compatibilidad verificada con JUnit 6 y comandos `make test` / `make format` (§2). |
+| v0.3 | Se confirman las reglas de expulsión (incluida la excepción anti-trampa del Dominó). Nuevo **cierre de la sala a nuevas entradas** (`room.lock` / `room.unlock`). Se confirma que el anfitrión que vuelve tras el traspaso sigue como miembro. Se confirman la retención móvil (2 h) y la expiración de la sala (15 min). Se confirma que, con la sala cerrada, los retirados (por salida, gracia o retención) vuelven con su token; en consecuencia, los apodos quedan reservados por su registro mientras viva la sala y el cliente conserva el token tras "Salir". **Convenciones del repositorio**: commits y PRs en inglés con Conventional Commits. ADRs 0024 y 0025. Se suman a la estructura del repo `CLAUDE.md` (guía para Claude Code), `README.md`, `.editorconfig` y `.gitignore`. Bootstrap del monorepo: versiones de Node y pnpm, política de dependencias JS y comandos `make install` / `make hooks` (§2). Scaffold del servidor: versiones de Java, Boot y Maven, formato con palantir-java-format, compatibilidad verificada con JUnit 6 y comandos `make test` / `make format` (§2). Reloj: el skip del recreo del último ciclo pasa a `Finished`; `phaseSeq` aumenta con cada cambio de estado; contrato de `PhaseTimer` (§3.3). |
 | v0.2 | Gracia de 60 s solo en escritorio; en móvil solo cuenta la salida explícita (con detección del tipo de cliente). Tiempo de micro-meta configurable (sin meta / 30 / 60 / 90 s). **Se elimina el chat de texto**; queda solo el link externo, validado. Expulsión de participantes por el anfitrión. Capacidad fija de 16. Código y protocolo en inglés; UI y docs en español con i18n. **Maven** en lugar de Gradle. Se crean los ADRs. |
 | v0.1 | Primer borrador. |
 
@@ -348,8 +348,9 @@ classDiagram
       PhasePlan plan
       TimerState state
       long phaseSeq
-      +start(now) / pause(now) / resume(now) / skip(now) / stop(now)
+      +start(now) / pause(now) / resume(now) / skip(now, expectedPhaseSeq) / stop(now) / reset(now)
       +advanceIfDue(now)
+      +changePlan(plan)
     }
     class TimerState {
       <<sealed>>
@@ -379,7 +380,7 @@ classDiagram
 | `ClientKind` | `DESKTOP` o `MOBILE`. Lo declara el cliente en cada `CONNECT` (§5.3). |
 | `RoomSettings` | `planningMs` ∈ {`0`, `30000`, `60000`, `90000`} (`0` = sin micro-meta: se omite `PLANNING`), `focusMs` ∈ [5 min, 90 min], `shortBreakMs` ∈ [1 min, 30 min], `longBreakMs` ∈ [5 min, 60 min], `longBreakEvery` ∈ [2, 8], `targetCycles` ∈ {null, 1..24}, `strict: boolean`, `externalLink: ExternalLink?`. Por defecto: 60 s / 25 min / 5 min / 15 min / 4 / null / estricto apagado / sin link. En los perfiles `dev`, `test` y `e2e` se aceptan duraciones de foco y recreo en segundos (flag `pomobros.timer.allow-short-durations`); `planningMs` mantiene sus cuatro valores. |
 | `ExternalLink` | URL absoluta según RFC 3986; esquema **`https`** exclusivamente; host obligatorio; **sin userinfo** (`https://discord.com@evil.example` se rechaza); sin caracteres de control ni espacios; máximo 2048 caracteres; el host IDN se normaliza a Punycode (ACE) para guardarlo y mostrarlo, lo que evita confusiones con caracteres parecidos (homógrafos). Expone `displayHost()` (host en ACE, sin `www.`). No se verifica que el destino exista. |
-| `PhasePlan` | Derivado de `RoomSettings`: dado el ciclo y la fase actual, devuelve la fase siguiente y su duración. Omite `PLANNING` si `planningMs = 0`. |
+| `PhasePlan` | Se construye a partir de `RoomSettings`: dado el ciclo y la fase actual, devuelve la fase siguiente y su duración, o nada si el reloj tiene que terminar. Omite `PLANNING` si `planningMs = 0`. Solo valida que el plan sea coherente (duraciones positivas en milisegundos enteros, `longBreakEvery ≥ 1`, `targetCycles ≥ 1`); los rangos de producto los valida `RoomSettings`. |
 | `Goal` | `participantId`, `cycle`, `text` (de 1 a 140 caracteres), `result: ACHIEVED | NOT_ACHIEVED | null`. |
 | `TokenHash` | SHA-256 del token de reconexión. El token en claro nunca se guarda. |
 
@@ -406,8 +407,8 @@ stateDiagram-v2
         LongBreak --> Focus: vence plazo / skip [¬P] (ciclo + 1)
     }
 
-    ShortBreak --> Finished: vence plazo [ciclo = targetCycles]
-    LongBreak --> Finished: vence plazo [ciclo = targetCycles]
+    ShortBreak --> Finished: vence plazo / skip [ciclo = targetCycles]
+    LongBreak --> Finished: vence plazo / skip [ciclo = targetCycles]
 
     Running --> Paused: pause [¬(estricto ∧ Focus)]
     Paused --> Running: resume (endsAt = now + remaining)
@@ -430,7 +431,7 @@ stateDiagram-v2
 | `Running(FOCUS, n)` | `skip` o `pause` | `strict` | — | se rechaza: `NOT_ALLOWED_IN_STRICT_FOCUS` |
 | `Running(*_BREAK, n)` | vence plazo o `skip` | `n < targetCycles` o sin target, `P` | `Running(PLANNING, n+1)` | — |
 | `Running(*_BREAK, n)` | vence plazo o `skip` | `n < targetCycles` o sin target, `¬P` | `Running(FOCUS, n+1)` | se congelan los comprometidos |
-| `Running(*_BREAK, n)` | vence plazo | `n = targetCycles` | `Finished` | — |
+| `Running(*_BREAK, n)` | vence plazo o `skip` | `n = targetCycles` | `Finished` | el skip del último recreo termina la sesión igual que su plazo |
 | `Running(p, n)` | `pause` | no es (`strict` ∧ `p = FOCUS`) | `Paused(p, n, remaining = endsAt − now)` | se cancela el plazo programado |
 | `Paused(p, n, r)` | `resume` | — | `Running(p, n)` | `startedAt = now`, `endsAt = now + r` (la duración restante se conserva) |
 | `Running` o `Paused` | `stop` | — | `Idle` | si `strict` y la fase es `FOCUS` → abandono del anfitrión (Dominó). El ciclo vuelve a 1; **la racha se conserva** (salvo el Dominó) |
@@ -440,7 +441,7 @@ stateDiagram-v2
 **Invariantes** (verificadas con tests basados en propiedades, §7):
 1. `version` de la sala es estrictamente creciente; cada cambio de estado observable la incrementa en 1.
 2. En `Running`: `endsAt > startedAt` y `endsAt − startedAt ≤ duración de la fase`.
-3. `phaseSeq` aumenta en cada transición de fase; un plazo programado con un `phaseSeq` viejo es inofensivo.
+3. `phaseSeq` aumenta en 1 con cada cambio de estado del reloj: transición de fase, pausa, reanudación, stop y reset. Un plazo programado con un `phaseSeq` viejo es inofensivo.
 4. `streak.current ≥ 0`, `streak.best ≥ streak.current`.
 5. Siempre hay un anfitrión mientras haya al menos un participante no retirado.
 6. La fase siguiente empieza en el `endsAt` de la anterior, no en el instante en que corrió el job, para que el desfase no se acumule (§5.2).
@@ -448,6 +449,16 @@ stateDiagram-v2
 8. Participantes no retirados ≤ 16.
 9. Un participante con `tokenRevoked` nunca vuelve a `Connected`.
 10. Mientras `joinsLocked = true`, no se agrega ninguna identidad nueva a `participants`.
+
+**Contrato de `PhaseTimer`** (`room/domain/timer`):
+- **No conoce el modo estricto.** El rechazo `NOT_ALLOWED_IN_STRICT_FOCUS`, el Dominó al hacer `stop` en un foco estricto, los bloques y la racha son reglas de `SynchronousMode`, que consulta el estado del reloj antes de llamarlo. Así el mismo `PhaseTimer` sirve para otros modos (§3.6).
+- **Primero el catch-up, después el comando.** Ningún comando corre con un plazo vencido sin procesar. Quien lo llama aplica antes `advanceIfDue(now)` y después el comando, que es atómico: si se rechaza, no cambia nada.
+  - Por eso un `skip` con un `expectedPhaseSeq` de una fase que ya venció se rechaza con `STALE_PHASE`.
+- **Cada cambio de estado devuelve una transición** con el estado anterior y el nuevo, la causa (`START`, `DEADLINE`, `SKIP`, `PAUSE`, `RESUME`, `STOP`, `RESET`), el instante y el `phaseSeq` resultante. El catch-up devuelve todas las transiciones en orden, para que el modo aplique sus reglas a cada una (por ejemplo, un foco completado en el medio), aunque emita un único `PHASE_CHANGED` con el estado final.
+- **Tope del catch-up:** 1000 transiciones por llamada. La llamada siguiente sigue desde donde quedó, y cada fase empieza igual en el `endsAt` de la anterior.
+- **Precisión de milisegundos:** los instantes se truncan a milisegundos, la precisión del protocolo.
+- **Reloj que retrocede:** en una fase en curso, `now` nunca se toma como anterior a su `startedAt`, así ninguna fase dura más de lo planeado.
+- **Cambio de plan:** solo con el reloj en `Idle`; si no, se rechaza con `TIMER_MUST_BE_IDLE`. No cambia el `phaseSeq`.
 
 ### 3.4 Reglas del modo sincrónico
 
