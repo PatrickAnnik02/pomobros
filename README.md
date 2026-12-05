@@ -1,0 +1,43 @@
+# Pomobros
+
+Pomodoro social para estudiar en grupo. Se entra a una sala con un link o un código y un apodo, sin cuenta. Todos comparten el mismo reloj, que controla el servidor. Antes de cada bloque, cada uno declara una micro-meta. En el modo estricto, si alguien abandona el foco, la racha del grupo vuelve a cero: es el "Efecto Dominó".
+
+> **Estado:** en desarrollo, fase 1 de 3. Ya está la planificación y las herramientas del repositorio; todavía no hay código de la aplicación.
+
+## Documentación
+
+- [`SPEC.md`](SPEC.md): especificación técnica (alcance, dominio, contrato en tiempo real, testing y plan por fases).
+- [`docs/adr/`](docs/adr/README.md): registro de decisiones de arquitectura y de producto.
+- [`CLAUDE.md`](CLAUDE.md): guía para trabajar en el repo con Claude Code.
+
+## Stack
+
+Java 25 + Spring Boot 4 (Maven) · STOMP sobre WebSocket · React + Vite + TypeScript · monorepo con pnpm workspaces y un Makefile en la raíz.
+
+## Primeros pasos
+
+Requisitos por ahora:
+- Node.js 26, la LTS actual (la versión está fijada en `engines` de `package.json`).
+- pnpm 12 (la versión exacta está en `packageManager`).
+- GNU Make.
+
+Java 25 se suma con el servidor.
+
+```sh
+make install   # instala las herramientas del repo desde el lockfile
+make hooks     # opcional: valida cada mensaje de commit en local
+make           # lista los comandos disponibles
+```
+
+## Convenciones
+
+- **Idiomas:** el código, los commits, los PRs y las ramas van en inglés. La UI y la documentación van en español.
+- **Commits y títulos de PR:** siguen [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) con scopes cerrados, por ejemplo `feat(server): add room lock command`. Lo valida commitlint en la CI y, si instalaste los hooks, también en local.
+- **Ramas:** `<type>/<short-description>`.
+- **Merge:** a `main` solo por PR y con squash. La descripción del PR usa la plantilla.
+
+El detalle está en [SPEC §2, *Convenciones del repositorio*](SPEC.md#convenciones-del-repositorio) y en el [ADR 0025](docs/adr/0025-conventional-commits-en-ingles.md).
+
+## Licencia
+
+[MIT](LICENSE)
