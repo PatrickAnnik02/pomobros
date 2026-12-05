@@ -10,7 +10,7 @@ Stack: Java 25 + Spring Boot 4 (Maven) · STOMP sobre WebSocket nativo · React 
 
 ## Estado actual
 
-Fase 1 en curso (SPEC v0.3, ADRs 0001–0025). Las herramientas del repo ya están: pnpm workspace, Makefile, commitlint, lefthook y el workflow `pr-title`. Todavía no hay código de la aplicación. El plan de trabajo está en §8 del SPEC.
+Fase 1 en curso (SPEC v0.3, ADRs 0001–0025). Ya están las herramientas del repo (pnpm workspace, Makefile, commitlint, lefthook, workflow `pr-title`) y el scaffold del servidor (`apps/server`: Spring Boot 4.2, reglas de ArchUnit, Spotless, JaCoCo, workflow `server`). Todavía no hay código de dominio ni web. El plan de trabajo está en §8 del SPEC.
 
 ## Qué leer según la tarea
 
@@ -47,7 +47,8 @@ Leé solo la sección que necesites; el SPEC es largo.
 **Arquitectura** ([ADR 0007](docs/adr/0007-arquitectura-hexagonal-liviana.md))
 - `domain` es Java puro: sin Spring, sin Jackson, sin I/O.
 - Los puertos están en `application`: `RoomRepository`, `DeadlineScheduler`, `RoomEventPublisher`, `TokenIssuer`. Los adaptadores están en `infrastructure`.
-- ArchUnit hace cumplir las dependencias permitidas. Si falla, se corrige el diseño, no el test.
+- ArchUnit hace cumplir las dependencias permitidas, en `apps/server/src/test/java/dev/pomobros/ArchitectureTest.java`. Si falla, se corrige el diseño, no el test.
+- Esas reglas permiten por ahora una selección vacía (`allowEmptyShould`), porque las capas todavía no tienen clases. Cuando aparezcan las primeras clases de dominio, quitalo.
 - Los modos de sala implementan la interfaz sellada `RoomMode` ([ADR 0006](docs/adr/0006-modo-de-sala-como-interfaz-sellada.md)). Sumar un modo no toca `Room`, ni la infraestructura WS, ni el repositorio (SPEC §2 y §3.6).
 
 **Reloj y concurrencia** ([ADR 0001](docs/adr/0001-reloj-autoritativo-con-deadlines-absolutos.md), [0008](docs/adr/0008-lock-por-sala-y-version-monotonica.md), [0014](docs/adr/0014-epoch-ms-en-el-protocolo.md))
@@ -69,6 +70,11 @@ Leé solo la sección que necesites; el SPEC es largo.
 - No se usa `sleep`: los tests esperan con Awaitility o con las esperas de Playwright, y usan duraciones cortas configuradas por perfil.
 - Los mismos ejemplos de `packages/protocol/examples/` alimentan los tests del backend y del frontend.
 
+**Java y Maven** (SPEC §2, *Herramientas Java*)
+- Usá siempre `./mvnw` (o `make`), nunca un `mvn` del sistema.
+- Las versiones que Spring Boot no gestiona van fijadas en las `properties` del `pom.xml`.
+- El código Java se formatea con `make format` (palantir-java-format); `verify` falla si no está formateado.
+
 **Dependencias JS** (SPEC §2, *Herramientas JS*)
 - Node.js 26 y pnpm 12. Las versiones se fijan exactas y el lockfile se commitea.
 - No agregues excepciones a la antigüedad mínima de pnpm (`minimumReleaseAgeExclude`). Si una versión es demasiado nueva, usá la anterior.
@@ -88,6 +94,9 @@ Leé solo la sección que necesites; el SPEC es largo.
 | `make` | Lista los comandos disponibles |
 | `make install` | Instala las herramientas JS desde el lockfile |
 | `make hooks` | Instala el hook opcional `commit-msg` (commitlint) |
+| `make test` | Todas las verificaciones; por ahora, `mvnw verify` del servidor (tests, ArchUnit, Spotless, JaCoCo) |
+| `make format` | Formatea el código del servidor (Spotless) |
+| `cd apps/server && ./mvnw test -Dtest=NombreTest` | Corre una sola clase de tests unitarios |
 | `printf '%s' "<mensaje>" \| pnpm exec commitlint` | Valida un mensaje de commit o un título de PR |
 
-`make dev`, `make test`, `make e2e`, `make build` y `make protocol` se suman con el servidor, la web y el protocolo (SPEC §2). Cuando existan, agregalos a esta tabla.
+`make dev`, `make e2e`, `make build` y `make protocol`, y la parte web de `make test` y `make format`, se suman con la web y el protocolo (SPEC §2). Cuando existan, agregalos a esta tabla.

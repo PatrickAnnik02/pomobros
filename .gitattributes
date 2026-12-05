@@ -1,0 +1,5 @@
+# Normalize line endings in the repository; scripts keep the endings their platform needs.
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+mvnw text eol=lf

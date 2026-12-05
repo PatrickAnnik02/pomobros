@@ -1,0 +1,54 @@
+# Builds and verifies the server: unit tests (Surefire), integration tests (Failsafe), ArchUnit,
+# Spotless and JaCoCo. See SPEC §7.3.
+# No path filter on purpose: the job is meant to become a required check, and a filtered-out
+# required check would leave unrelated PRs waiting forever.
+name: server
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: server-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  server:
+    name: server
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/server
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Java 25 (Temurin)
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+          cache-dependency-path: apps/server/pom.xml
+
+      - name: Verify
+        run: ./mvnw -B -ntp verify
+
+      - name: Upload test and coverage reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: server-reports
+          path: |
+            apps/server/target/surefire-reports/
+            apps/server/target/failsafe-reports/
+            apps/server/target/site/jacoco/
+          if-no-files-found: ignore
+          retention-days: 14

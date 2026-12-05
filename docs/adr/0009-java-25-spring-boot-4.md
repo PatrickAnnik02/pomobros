@@ -17,3 +17,4 @@ Java 25 (LTS vigente), Spring Boot 4.x (la versión estable al iniciar la fase 1
 - Records, tipos sellados y pattern matching en `switch` encajan con `TimerState`, `Presence` y `RoomMode`.
 - Los hilos virtuales simplifican el I/O sin ajustar pools.
 - Hay que verificar la compatibilidad de las librerías (jqwik, ArchUnit, PIT, Gatling) con Java 25 al iniciar.
+  - Verificado al iniciar la fase 1, con SPEC v0.3: la versión fijada es Spring Boot 4.2.0, que trae JUnit 6.1. ArchUnit 1.5.1, jqwik 1.10.2 y PIT 1.30.2 funcionan con Java 25 y JUnit 6. Gatling se verifica al incorporarlo, en la fase 3. Detalle en SPEC §2, *Herramientas Java*.
