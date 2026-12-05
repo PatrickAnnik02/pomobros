@@ -2,7 +2,7 @@
 
 Pomodoro social para estudiar en grupo. Se entra a una sala con un link o un código y un apodo, sin cuenta. Todos comparten el mismo reloj, que controla el servidor. Antes de cada bloque, cada uno declara una micro-meta. En el modo estricto, si alguien abandona el foco, la racha del grupo vuelve a cero: es el "Efecto Dominó".
 
-> **Estado:** en desarrollo, fase 1 de 3. Ya están la planificación, las herramientas del repositorio, el esqueleto del servidor y el dominio de la sala con su reloj compartido; todavía no hay protocolo, API ni interfaz.
+> **Estado:** en desarrollo, fase 1 de 3. Ya están la planificación, las herramientas del repositorio, el esqueleto del servidor, el dominio de la sala con su reloj compartido y el contrato v1 (JSON Schema, ejemplos y tipos TypeScript generados); todavía no hay API ni interfaz.
 
 ## Documentación
 
@@ -23,10 +23,11 @@ Requisitos:
 - GNU Make.
 
 ```sh
-make install   # instala las herramientas del repo desde el lockfile
+make install   # instala las dependencias JS desde el lockfile
 make hooks     # opcional: valida cada mensaje de commit en local
-make test      # tests, reglas de arquitectura, formato y cobertura del servidor
+make test      # servidor (tests, arquitectura, formato, cobertura) y contrato (tipos generados, typecheck, tests)
 make format    # formatea el código del servidor
+make protocol  # regenera los tipos TypeScript desde los esquemas del contrato
 make           # lista los comandos disponibles
 ```
 

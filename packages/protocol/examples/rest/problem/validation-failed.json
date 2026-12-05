@@ -1,0 +1,18 @@
+{
+  "type": "https://pomobros.app/problems/validation-failed",
+  "title": "Validation failed",
+  "status": 400,
+  "code": "VALIDATION_FAILED",
+  "errors": [
+    {
+      "field": "settings.externalLink",
+      "code": "INVALID_EXTERNAL_LINK",
+      "detail": "Only absolute https URLs without credentials are accepted"
+    },
+    {
+      "field": "settings.focusMs",
+      "code": "VALIDATION_FAILED",
+      "detail": "focusMs must be at least 300000 ms"
+    }
+  ]
+}

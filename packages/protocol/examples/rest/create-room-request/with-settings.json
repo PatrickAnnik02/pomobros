@@ -1,0 +1,9 @@
+{
+  "nickname": "Ana",
+  "settings": {
+    "planningMs": 60000,
+    "focusMs": 1500000,
+    "strict": true,
+    "externalLink": "https://discord.gg/abc123"
+  }
+}

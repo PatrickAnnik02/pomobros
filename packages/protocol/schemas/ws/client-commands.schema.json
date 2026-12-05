@@ -1,0 +1,226 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pomobros.app/protocol/v1/ws/client-commands.schema.json",
+  "title": "ClientCommands",
+  "description": "Catalog of the client -> server commands (SPEC §4.5). Each key is the command, sent to /app/rooms/{roomId}/<key>; each value is the body of that SEND. This object never travels as a whole.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "timer.start",
+    "timer.pause",
+    "timer.resume",
+    "timer.skip",
+    "timer.stop",
+    "timer.reset",
+    "time.ping",
+    "state.sync"
+  ],
+  "properties": {
+    "timer.start": {
+      "$ref": "#/$defs/TimerStartCommand"
+    },
+    "timer.pause": {
+      "$ref": "#/$defs/TimerPauseCommand"
+    },
+    "timer.resume": {
+      "$ref": "#/$defs/TimerResumeCommand"
+    },
+    "timer.skip": {
+      "$ref": "#/$defs/TimerSkipCommand"
+    },
+    "timer.stop": {
+      "$ref": "#/$defs/TimerStopCommand"
+    },
+    "timer.reset": {
+      "$ref": "#/$defs/TimerResetCommand"
+    },
+    "time.ping": {
+      "$ref": "#/$defs/TimePingCommand"
+    },
+    "state.sync": {
+      "$ref": "#/$defs/StateSyncCommand"
+    }
+  },
+  "$defs": {
+    "EmptyPayload": {
+      "title": "EmptyPayload",
+      "description": "Commands without parameters send an empty object.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {}
+    },
+    "TimerSkipPayload": {
+      "title": "TimerSkipPayload",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "expectedPhaseSeq"
+      ],
+      "properties": {
+        "expectedPhaseSeq": {
+          "$ref": "../timer.schema.json#/$defs/PhaseSeq"
+        }
+      },
+      "description": "expectedPhaseSeq is the phaseSeq of the phase the host means to skip; if that phase already ended, the command is rejected with STALE_PHASE."
+    },
+    "TimePingPayload": {
+      "title": "TimePingPayload",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pingId"
+      ],
+      "properties": {
+        "pingId": {
+          "description": "Chosen by the client to match the TIME_PONG.",
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "TimerStartCommand": {
+      "title": "TimerStartCommand",
+      "description": "Host: Idle -> first phase of cycle 1.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "commandId",
+        "payload"
+      ],
+      "properties": {
+        "commandId": {
+          "$ref": "../common.schema.json#/$defs/CommandId"
+        },
+        "payload": {
+          "$ref": "#/$defs/EmptyPayload"
+        }
+      }
+    },
+    "TimerPauseCommand": {
+      "title": "TimerPauseCommand",
+      "description": "Host: pauses the running phase. Rejected during a strict focus.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "commandId",
+        "payload"
+      ],
+      "properties": {
+        "commandId": {
+          "$ref": "../common.schema.json#/$defs/CommandId"
+        },
+        "payload": {
+          "$ref": "#/$defs/EmptyPayload"
+        }
+      }
+    },
+    "TimerResumeCommand": {
+      "title": "TimerResumeCommand",
+      "description": "Host: resumes a paused phase.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "commandId",
+        "payload"
+      ],
+      "properties": {
+        "commandId": {
+          "$ref": "../common.schema.json#/$defs/CommandId"
+        },
+        "payload": {
+          "$ref": "#/$defs/EmptyPayload"
+        }
+      }
+    },
+    "TimerSkipCommand": {
+      "title": "TimerSkipCommand",
+      "description": "Host: ends the running phase now. Rejected during a strict focus.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "commandId",
+        "payload"
+      ],
+      "properties": {
+        "commandId": {
+          "$ref": "../common.schema.json#/$defs/CommandId"
+        },
+        "payload": {
+          "$ref": "#/$defs/TimerSkipPayload"
+        }
+      }
+    },
+    "TimerStopCommand": {
+      "title": "TimerStopCommand",
+      "description": "Host: back to Idle; the next start begins at cycle 1.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "commandId",
+        "payload"
+      ],
+      "properties": {
+        "commandId": {
+          "$ref": "../common.schema.json#/$defs/CommandId"
+        },
+        "payload": {
+          "$ref": "#/$defs/EmptyPayload"
+        }
+      }
+    },
+    "TimerResetCommand": {
+      "title": "TimerResetCommand",
+      "description": "Host: Finished -> Idle.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "commandId",
+        "payload"
+      ],
+      "properties": {
+        "commandId": {
+          "$ref": "../common.schema.json#/$defs/CommandId"
+        },
+        "payload": {
+          "$ref": "#/$defs/EmptyPayload"
+        }
+      }
+    },
+    "TimePingCommand": {
+      "title": "TimePingCommand",
+      "description": "Anyone: clock-offset sample; answered with a private TIME_PONG (SPEC §5.1).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "commandId",
+        "payload"
+      ],
+      "properties": {
+        "commandId": {
+          "$ref": "../common.schema.json#/$defs/CommandId"
+        },
+        "payload": {
+          "$ref": "#/$defs/TimePingPayload"
+        }
+      }
+    },
+    "StateSyncCommand": {
+      "title": "StateSyncCommand",
+      "description": "Anyone: asks for a private ROOM_SNAPSHOT, for example after a version gap (SPEC §4.7).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "commandId",
+        "payload"
+      ],
+      "properties": {
+        "commandId": {
+          "$ref": "../common.schema.json#/$defs/CommandId"
+        },
+        "payload": {
+          "$ref": "#/$defs/EmptyPayload"
+        }
+      }
+    }
+  }
+}

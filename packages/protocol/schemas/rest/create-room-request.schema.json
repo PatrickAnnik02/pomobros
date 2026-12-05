@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pomobros.app/protocol/v1/rest/create-room-request.schema.json",
+  "title": "CreateRoomRequest",
+  "description": "Body of POST /api/rooms: creates a room and joins it as host.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "nickname"
+  ],
+  "properties": {
+    "nickname": {
+      "$ref": "../common.schema.json#/$defs/Nickname"
+    },
+    "settings": {
+      "$ref": "../room.schema.json#/$defs/SettingsInput"
+    }
+  }
+}

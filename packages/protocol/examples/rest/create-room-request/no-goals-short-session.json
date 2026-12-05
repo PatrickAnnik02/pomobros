@@ -1,0 +1,13 @@
+{
+  "nickname": "Ana",
+  "settings": {
+    "planningMs": 0,
+    "focusMs": 3000000,
+    "shortBreakMs": 600000,
+    "longBreakMs": 1800000,
+    "longBreakEvery": 2,
+    "targetCycles": 3,
+    "strict": false,
+    "externalLink": null
+  }
+}

@@ -10,7 +10,7 @@ Stack: Java 25 + Spring Boot 4 (Maven) · STOMP sobre WebSocket nativo · React 
 
 ## Estado actual
 
-Fase 1 en curso (SPEC v0.3, ADRs 0001–0025). Ya están las herramientas del repo (pnpm workspace, Makefile, commitlint, lefthook, workflow `pr-title`) el scaffold del servidor (`apps/server`: Spring Boot 4.2, reglas de ArchUnit, Spotless, JaCoCo, workflow `server`) el reloj de fases (`room/domain/timer`: `PhaseTimer`, `PhasePlan`, `TimerState`) los value objects de la sala (`RoomCode`, `Nickname`, `RoomSettings`, `ExternalLink`, `TokenHash`; ids en `shared/id`) y el agregado `Room` con el modo sincrónico (`room/domain/mode`: `RoomMode`, `SynchronousMode`; eventos en `room/domain/event`), sin presencia avanzada, comprometidos, racha ni Dominó (fase 2). Todavía no hay protocolo, capa de aplicación (`RoomService`, REST, STOMP) ni web. El plan de trabajo está en §8 del SPEC.
+Fase 1 en curso (SPEC v0.3, ADRs 0001–0025). Ya están las herramientas del repo (pnpm workspace, Makefile, commitlint, lefthook, workflow `pr-title`) el scaffold del servidor (`apps/server`: Spring Boot 4.2, reglas de ArchUnit, Spotless, JaCoCo, workflow `server`) el reloj de fases (`room/domain/timer`: `PhaseTimer`, `PhasePlan`, `TimerState`) los value objects de la sala (`RoomCode`, `Nickname`, `RoomSettings`, `ExternalLink`, `TokenHash`; ids en `shared/id`) y el agregado `Room` con el modo sincrónico (`room/domain/mode`: `RoomMode`, `SynchronousMode`; eventos en `room/domain/event`), sin presencia avanzada, comprometidos, racha ni Dominó (fase 2). Está el protocolo v1 de la fase 1 (`packages/protocol`: esquemas, ejemplos, tipos TS generados y tests de contrato en TS y Java; workflow `web`). Todavía no hay capa de aplicación (`RoomService`, REST, STOMP) ni web. El plan de trabajo está en §8 del SPEC.
 
 ## Qué leer según la tarea
 
@@ -59,7 +59,9 @@ Leé solo la sección que necesites; el SPEC es largo.
 **Contrato** ([ADR 0012](docs/adr/0012-contrato-en-json-schema.md))
 - `packages/protocol` es la fuente de verdad. Para cambiar el protocolo, primero se modifican el JSON Schema y los ejemplos, y después el código del servidor y del cliente.
 - Los tipos TS se generan desde los esquemas (`make protocol`) y no se editan a mano. La CI falla si el código generado tiene diferencias.
-- Los ejemplos son fixtures *golden* de ambos lados.
+- Los ejemplos son fixtures *golden* de ambos lados: `examples/<esquema>/<caso>.json` (SPEC §2, *Convención de los ejemplos*). Cada mensaje, comando y request o respuesta tiene al menos uno.
+- El esquema v1 crece por fases sin romper: describe lo que el servidor implementa, y la fase 2 suma campos y mensajes (SPEC §4.1).
+- Un `$ref` no lleva `description` ni otras palabras clave al lado: el generador duplicaría el tipo (`EpochMs1`).
 - Los errores siguen RFC 9457 (Problem Details), con un `code` estable del catálogo de §4.
 - Los errores de validación del dominio llevan el campo con el nombre de SPEC §3.2 (`DomainException.field()`); el adaptador lo traduce a la ruta del request.
 - Todo cambio incompatible lleva `!` y un footer `BREAKING CHANGE:`.
@@ -96,9 +98,11 @@ Leé solo la sección que necesites; el SPEC es largo.
 | `make` | Lista los comandos disponibles |
 | `make install` | Instala las herramientas JS desde el lockfile |
 | `make hooks` | Instala el hook opcional `commit-msg` (commitlint) |
-| `make test` | Todas las verificaciones; por ahora, `mvnw verify` del servidor (tests, ArchUnit, Spotless, JaCoCo) |
+| `make test` | Todas las verificaciones: `mvnw verify` del servidor (tests, ArchUnit, Spotless, JaCoCo) y, en los paquetes JS, tipos generados al día, `typecheck` y `test` (requiere `make install`) |
 | `make format` | Formatea el código del servidor (Spotless) |
+| `make protocol` | Regenera los tipos TS de `packages/protocol` desde los esquemas |
+| `pnpm --filter @pomobros/protocol test` | Corre solo los tests de contrato del protocolo |
 | `cd apps/server && ./mvnw test -Dtest=NombreTest` | Corre una sola clase de tests unitarios |
 | `printf '%s' "<mensaje>" \| pnpm exec commitlint` | Valida un mensaje de commit o un título de PR |
 
-`make dev`, `make e2e`, `make build` y `make protocol`, y la parte web de `make test` y `make format`, se suman con la web y el protocolo (SPEC §2). Cuando existan, agregalos a esta tabla.
+`make dev`, `make e2e`, `make build`, el `lint` de `make test` y la parte web de `make format` se suman con la web (SPEC §2). Cuando existan, agregalos a esta tabla.

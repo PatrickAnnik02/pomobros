@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pomobros.app/protocol/v1/rest/join-room-request.schema.json",
+  "title": "JoinRoomRequest",
+  "description": "Body of POST /api/rooms/{code}/participants: joins a room with a new identity.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "nickname"
+  ],
+  "properties": {
+    "nickname": {
+      "$ref": "../common.schema.json#/$defs/Nickname"
+    }
+  }
+}

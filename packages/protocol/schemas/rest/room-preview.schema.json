@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pomobros.app/protocol/v1/rest/room-preview.schema.json",
+  "title": "RoomPreview",
+  "description": "Response 200 of GET /api/rooms/{code}: what the lobby shows before asking for a nickname.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "roomId",
+    "code",
+    "mode",
+    "participantCount",
+    "capacity",
+    "phase",
+    "strict",
+    "goalsEnabled"
+  ],
+  "properties": {
+    "roomId": {
+      "$ref": "../common.schema.json#/$defs/RoomId"
+    },
+    "code": {
+      "$ref": "../common.schema.json#/$defs/RoomCode"
+    },
+    "mode": {
+      "$ref": "../common.schema.json#/$defs/Mode"
+    },
+    "participantCount": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "capacity": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "phase": {
+      "description": "Phase of the room timer; null while it is idle or finished.",
+      "oneOf": [
+        {
+          "$ref": "../timer.schema.json#/$defs/Phase"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "strict": {
+      "type": "boolean"
+    },
+    "goalsEnabled": {
+      "description": "Whether the room has micro-goals (planningMs > 0).",
+      "type": "boolean"
+    }
+  }
+}

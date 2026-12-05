@@ -1,0 +1,7 @@
+{
+  "type": "https://pomobros.app/problems/room-not-found",
+  "title": "Room not found",
+  "status": 404,
+  "code": "ROOM_NOT_FOUND",
+  "instance": "/api/rooms/K7M2QX"
+}

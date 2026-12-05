@@ -1,0 +1,21 @@
+{
+  "type": "TIMER_PAUSED",
+  "roomId": "8f0c2b1e-5d7a-4c1e-9b0a-2f6d3e1c4a77",
+  "version": 61,
+  "serverTimeMs": 1796398015490,
+  "payload": {
+    "timer": {
+      "scope": {
+        "kind": "ROOM"
+      },
+      "status": "PAUSED",
+      "phase": "SHORT_BREAK",
+      "cycle": 4,
+      "phaseSeq": 14,
+      "startedAtMs": null,
+      "endsAtMs": null,
+      "durationMs": 300000,
+      "remainingMs": 184512
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "type": "https://pomobros.app/problems/nickname-taken",
+  "title": "Nickname already in use in this room",
+  "status": 409,
+  "code": "NICKNAME_TAKEN"
+}
