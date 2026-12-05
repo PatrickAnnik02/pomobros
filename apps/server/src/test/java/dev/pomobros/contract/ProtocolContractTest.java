@@ -6,7 +6,6 @@ import com.networknt.schema.Error;
 import com.networknt.schema.Schema;
 import com.networknt.schema.SchemaLocation;
 import com.networknt.schema.SchemaRegistry;
-import com.networknt.schema.SpecificationVersion;
 import dev.pomobros.shared.error.ErrorCode;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -39,15 +38,12 @@ import tools.jackson.databind.json.JsonMapper;
  */
 class ProtocolContractTest {
 
-    private static final String BASE_ID = "https://pomobros.app/protocol/v1/";
+    private static final String BASE_ID = ContractSchemas.BASE_ID;
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final Path PROTOCOL = classpathDirectory("protocol");
     private static final Path SCHEMAS = PROTOCOL.resolve("schemas");
     private static final Path EXAMPLES = PROTOCOL.resolve("examples");
-    private static final SchemaRegistry REGISTRY = SchemaRegistry.withDefaultDialect(
-            SpecificationVersion.DRAFT_2020_12,
-            builder -> builder.schemaIdResolvers(
-                    resolvers -> resolvers.mapPrefix(BASE_ID, "classpath:protocol/schemas/")));
+    private static final SchemaRegistry REGISTRY = ContractSchemas.REGISTRY;
 
     record Example(String name, String schemaPath, String catalogKey, JsonNode data) {
 

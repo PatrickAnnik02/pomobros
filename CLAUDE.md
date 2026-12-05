@@ -10,7 +10,7 @@ Stack: Java 25 + Spring Boot 4 (Maven) · STOMP sobre WebSocket nativo · React 
 
 ## Estado actual
 
-Fase 1 en curso (SPEC v0.3, ADRs 0001–0025). Ya están las herramientas del repo (pnpm workspace, Makefile, commitlint, lefthook, workflow `pr-title`) el scaffold del servidor (`apps/server`: Spring Boot 4.2, reglas de ArchUnit, Spotless, JaCoCo, workflow `server`) el reloj de fases (`room/domain/timer`: `PhaseTimer`, `PhasePlan`, `TimerState`) los value objects de la sala (`RoomCode`, `Nickname`, `RoomSettings`, `ExternalLink`, `TokenHash`; ids en `shared/id`) y el agregado `Room` con el modo sincrónico (`room/domain/mode`: `RoomMode`, `SynchronousMode`; eventos en `room/domain/event`), sin presencia avanzada, comprometidos, racha ni Dominó (fase 2). Está el protocolo v1 de la fase 1 (`packages/protocol`: esquemas, ejemplos, tipos TS generados y tests de contrato en TS y Java; workflow `web`). Todavía no hay capa de aplicación (`RoomService`, REST, STOMP) ni web. El plan de trabajo está en §8 del SPEC.
+Fase 1 en curso (SPEC v0.3, ADRs 0001–0025). Ya están las herramientas del repo (pnpm workspace, Makefile, commitlint, lefthook, workflow `pr-title`) el scaffold del servidor (`apps/server`: Spring Boot 4.2, reglas de ArchUnit, Spotless, JaCoCo, workflow `server`) el reloj de fases (`room/domain/timer`: `PhaseTimer`, `PhasePlan`, `TimerState`) los value objects de la sala (`RoomCode`, `Nickname`, `RoomSettings`, `ExternalLink`, `TokenHash`; ids en `shared/id`) y el agregado `Room` con el modo sincrónico (`room/domain/mode`: `RoomMode`, `SynchronousMode`; eventos en `room/domain/event`), sin presencia avanzada, comprometidos, racha ni Dominó (fase 2). Está el protocolo v1 de la fase 1 (`packages/protocol`: esquemas, ejemplos, tipos TS generados y tests de contrato en TS y Java; workflow `web`). Está la capa de aplicación (`RoomService`, con el lock por sala y un despertar por sala en el próximo plazo) y su infraestructura: REST (crear, vista previa, unirse) con Problem Details y STOMP (auth en el `CONNECT`, autorización por destino, snapshot al suscribirse, comandos `timer.*`, `time.ping` y `state.sync`), con tests de integración que validan cada respuesta y mensaje contra el esquema. Todavía no hay web. El plan de trabajo está en §8 del SPEC.
 
 ## Qué leer según la tarea
 
@@ -63,6 +63,7 @@ Leé solo la sección que necesites; el SPEC es largo.
 - El esquema v1 crece por fases sin romper: describe lo que el servidor implementa, y la fase 2 suma campos y mensajes (SPEC §4.1).
 - Un `$ref` no lleva `description` ni otras palabras clave al lado: el generador duplicaría el tipo (`EpochMs1`).
 - Los errores siguen RFC 9457 (Problem Details), con un `code` estable del catálogo de §4.
+- Los rechazos de STOMP son un frame `ERROR` con el código en el header `message`. El interceptor lo manda por `clientOutboundChannel` y descarta el frame: con `preserveReceiveOrder`, una excepción lanzada en un interceptor solo se registra en el log (SPEC §4.3).
 - Los errores de validación del dominio llevan el campo con el nombre de SPEC §3.2 (`DomainException.field()`); el adaptador lo traduce a la ruta del request.
 - Todo cambio incompatible lleva `!` y un footer `BREAKING CHANGE:`.
 

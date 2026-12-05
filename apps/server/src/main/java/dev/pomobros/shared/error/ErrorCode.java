@@ -22,5 +22,13 @@ public enum ErrorCode {
     /** Another participant of the room already has, or had, that nickname (SPEC §3.2). */
     NICKNAME_TAKEN,
     /** The room already has as many participants as its capacity allows (SPEC §3.2). */
-    ROOM_FULL
+    ROOM_FULL,
+    /** No live room has that code or id: it never existed, it expired or the server restarted. */
+    ROOM_NOT_FOUND,
+    /** The reconnect token does not belong to any participant of the room. */
+    INVALID_TOKEN,
+    /** The client speaks a protocol version the server does not support (SPEC §4.1). */
+    UNSUPPORTED_PROTOCOL_VERSION,
+    /** A STOMP SEND or SUBSCRIBE to a destination outside the participant's room (SPEC §4.3). */
+    FORBIDDEN_DESTINATION
 }

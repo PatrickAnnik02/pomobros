@@ -69,7 +69,8 @@ export type ErrorCode =
   | "ROOM_CLOSED"
   | "INVALID_TOKEN"
   | "KICKED"
-  | "UNSUPPORTED_PROTOCOL_VERSION";
+  | "UNSUPPORTED_PROTOCOL_VERSION"
+  | "FORBIDDEN_DESTINATION";
 /**
  * Window to write the micro-goal; 0 means no micro-goal and no PLANNING phase.
  */

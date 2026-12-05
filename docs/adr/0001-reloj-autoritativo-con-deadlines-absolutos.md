@@ -17,5 +17,5 @@ El servidor es la única fuente de verdad del reloj. En cada transición publica
 ## Consecuencias
 - Un mensaje por transición: tráfico mínimo e independiente de la duración de las fases.
 - Precisión limitada por el error del offset (≤ RTT/2), suficiente para mostrar segundos.
-- El servidor necesita un scheduler confiable con guardas (`phaseSeq`) y un barrido de seguridad para jobs perdidos.
+- El servidor necesita un scheduler confiable con guardas y un barrido de seguridad para jobs perdidos. *Aclaración (SPEC v0.3): la guarda es que cada despertar aplica `advanceIfDue(now)` bajo el lock de la sala, que no hace nada si no hay un plazo vencido; no hace falta comparar `phaseSeq` (SPEC §5.2).*
 - Tests deterministas: el tiempo se inyecta (`InstantSource`) tanto en el dominio como en la aplicación.

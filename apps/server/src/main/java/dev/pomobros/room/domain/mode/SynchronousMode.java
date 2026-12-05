@@ -66,6 +66,11 @@ public final class SynchronousMode implements RoomMode {
     }
 
     @Override
+    public ModeSnapshot snapshot() {
+        return new SynchronousModeSnapshot(timer.snapshot());
+    }
+
+    @Override
     public boolean isDue(Instant now) {
         return timer.isDue(now);
     }

@@ -32,4 +32,7 @@ public sealed interface RoomMode permits SynchronousMode {
 
     /** The earliest instant at which something becomes due, if any. The scheduler wakes the room up then. */
     Optional<Instant> nextDeadline();
+
+    /** Immutable picture of the mode, for snapshots and previews. */
+    ModeSnapshot snapshot();
 }
