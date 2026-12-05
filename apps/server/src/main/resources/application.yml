@@ -1,0 +1,7 @@
+spring:
+  application:
+    name: pomobros
+  threads:
+    virtual:
+      # ADR 0009: request handling and scheduled work run on virtual threads.
+      enabled: true

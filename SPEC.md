@@ -13,7 +13,7 @@ Pomobros es un Pomodoro social para estudiar en grupo. Este documento define el 
 
 | Versión | Cambios |
 |---|---|
-| v0.3 | Se confirman las reglas de expulsión (incluida la excepción anti-trampa del Dominó). Nuevo **cierre de la sala a nuevas entradas** (`room.lock` / `room.unlock`). Se confirma que el anfitrión que vuelve tras el traspaso sigue como miembro. Se confirman la retención móvil (2 h) y la expiración de la sala (15 min). Se confirma que, con la sala cerrada, los retirados (por salida, gracia o retención) vuelven con su token; en consecuencia, los apodos quedan reservados por su registro mientras viva la sala y el cliente conserva el token tras "Salir". **Convenciones del repositorio**: commits y PRs en inglés con Conventional Commits. ADRs 0024 y 0025. Se suman a la estructura del repo `CLAUDE.md` (guía para Claude Code), `README.md`, `.editorconfig` y `.gitignore`. Bootstrap del monorepo: versiones de Node y pnpm, política de dependencias JS y comandos `make install` / `make hooks` (§2). |
+| v0.3 | Se confirman las reglas de expulsión (incluida la excepción anti-trampa del Dominó). Nuevo **cierre de la sala a nuevas entradas** (`room.lock` / `room.unlock`). Se confirma que el anfitrión que vuelve tras el traspaso sigue como miembro. Se confirman la retención móvil (2 h) y la expiración de la sala (15 min). Se confirma que, con la sala cerrada, los retirados (por salida, gracia o retención) vuelven con su token; en consecuencia, los apodos quedan reservados por su registro mientras viva la sala y el cliente conserva el token tras "Salir". **Convenciones del repositorio**: commits y PRs en inglés con Conventional Commits. ADRs 0024 y 0025. Se suman a la estructura del repo `CLAUDE.md` (guía para Claude Code), `README.md`, `.editorconfig` y `.gitignore`. Bootstrap del monorepo: versiones de Node y pnpm, política de dependencias JS y comandos `make install` / `make hooks` (§2). Scaffold del servidor: versiones de Java, Boot y Maven, formato con palantir-java-format, compatibilidad verificada con JUnit 6 y comandos `make test` / `make format` (§2). |
 | v0.2 | Gracia de 60 s solo en escritorio; en móvil solo cuenta la salida explícita (con detección del tipo de cliente). Tiempo de micro-meta configurable (sin meta / 30 / 60 / 90 s). **Se elimina el chat de texto**; queda solo el link externo, validado. Expulsión de participantes por el anfitrión. Capacidad fija de 16. Código y protocolo en inglés; UI y docs en español con i18n. **Maven** en lugar de Gradle. Se crean los ADRs. |
 | v0.1 | Primer borrador. |
 
@@ -122,7 +122,7 @@ pomobros/
 ├── apps/
 │   ├── server/                         # Spring Boot (Java 25, Maven)
 │   │   ├── pom.xml                     # parent: spring-boot-starter-parent
-│   │   ├── mvnw, mvnw.cmd, .mvn/wrapper/   # Maven Wrapper (versión fijada)
+│   │   ├── mvnw, mvnw.cmd, .mvn/wrapper/   # Maven Wrapper (versión y checksum fijados)
 │   │   └── src/
 │   │       ├── main/java/dev/pomobros/
 │   │       │   ├── PomobrosApplication.java
@@ -173,6 +173,7 @@ pomobros/
 │   └── pull_request_template.md        # plantilla de PR (en inglés)
 ├── .claude/settings.json               # configuración de Claude Code (atribución desactivada)
 ├── .editorconfig
+├── .gitattributes                      # finales de línea (LF; CRLF solo para .cmd)
 ├── .gitignore
 ├── CLAUDE.md                           # guía para Claude Code: índice de este SPEC y reglas que valen siempre
 ├── Makefile                            # punto de entrada único (ver abajo)
@@ -195,11 +196,23 @@ pomobros/
 | `make hooks` | Instala los hooks locales opcionales (`lefthook install`) |
 | `make dev` | `apps/server/mvnw spring-boot:run -Dspring-boot.run.profiles=dev` + `pnpm --filter web dev` en paralelo |
 | `make test` | `apps/server/mvnw verify` (unit + integración + ArchUnit + Spotless + JaCoCo) y `pnpm -r lint typecheck test` |
+| `make format` | `apps/server/mvnw spotless:apply` (y, cuando exista la web, Prettier) |
 | `make e2e` | Levanta el backend (perfil `e2e`) y corre `pnpm --filter web e2e` |
 | `make build` | `pnpm --filter web build` → copia la SPA a los recursos estáticos → `mvnw -DskipTests package` |
 | `make protocol` | Regenera los tipos TS desde los esquemas |
 
-`make install` y `make hooks` existen desde el bootstrap del monorepo. El resto se suma junto con la parte que usan: el servidor, la web o el protocolo.
+`make install` y `make hooks` existen desde el bootstrap del monorepo. `make test` y `make format` existen desde el scaffold del servidor; por ahora cubren solo el servidor. El resto, y la parte web de `make test` y `make format`, se suma junto con la web y el protocolo.
+
+**Herramientas Java:**
+- **Versiones:** Java 25 (Temurin en la CI), Spring Boot 4.2.0 (parent) y Maven 3.10.2 vía Maven Wrapper 3.3.4 en modo `only-script`. El wrapper verifica la descarga de Maven con `distributionSha256Sum`.
+  - Los plugins y librerías que Boot no gestiona fijan su versión exacta en las `properties` del `pom.xml`.
+  - El `maven-enforcer-plugin` exige Java 25 o superior y Maven 3.9 o superior.
+- **Formato:** Spotless con palantir-java-format (120 columnas, mejor legibilidad con lambdas y streams que google-java-format). `make format` aplica el formato y `verify` falla si el código no está formateado.
+- **Agentes de test:** Mockito se carga como `-javaagent` en Surefire y Failsafe, en lugar de dinámicamente; los JDK recientes lo advierten y los futuros lo prohíben. El `argLine` conserva `@{argLine}` para el agente de JaCoCo.
+- **Compatibilidad verificada** al iniciar la fase 1 (ADR 0009): Boot 4.2 trae JUnit 6.1.
+  - ArchUnit 1.5.1, jqwik 1.10.2 y PIT 1.30.2 (con `pitest-junit5-plugin` 1.2.3) funcionan con Java 25 y JUnit 6.
+  - PIT necesita `parseSurefireArgLine=false`, porque no interpreta `@{argLine}`.
+  - Gatling se verifica al incorporarlo, en la fase 3.
 
 **Herramientas JS:**
 - **Versiones:** Node.js 26 (LTS), fijado en `engines` de `package.json`, que la CI usa como `node-version-file`. pnpm 12, con la versión exacta en `packageManager`. Las dependencias se fijan con versión exacta y el lockfile se commitea.
@@ -1010,7 +1023,7 @@ Cada decisión tiene su ADR en [`docs/adr/`](docs/adr/README.md) con el contexto
 
 ### 7.3 CI (GitHub Actions)
 
-- `server.yml`: `actions/setup-java` (Temurin 25, `cache: maven`) → `./mvnw -B -ntp verify` en `apps/server` (Surefire, Failsafe, ArchUnit, Spotless check, JaCoCo). Publica los informes de tests y cobertura como artifacts.
+- `server.yml`: `actions/setup-java` (Temurin 25, `cache: maven`) → `./mvnw -B -ntp verify` en `apps/server` (Surefire, Failsafe, ArchUnit, Spotless check, JaCoCo). Corre en todos los PRs, sin filtro de rutas: un check obligatorio filtrado dejaría esperando a los PRs que no tocan el servidor. Publica los informes de tests y cobertura como artifacts.
 - `web.yml`: `pnpm install --frozen-lockfile` → `pnpm -r lint typecheck test build` (regenera los tipos de `protocol` y falla si hay diff; incluye los checks de i18n).
 - `e2e.yml`: construye y levanta el backend (perfil `e2e`) y la SPA, y corre Playwright (Chromium, WebKit y emulación de móvil); guarda traces y videos ante fallos.
 - `pr-title.yml`: valida con commitlint el título del PR y los mensajes de sus commits (Conventional Commits, scopes del repo; ver §2, *Convenciones del repositorio*).

@@ -2,7 +2,7 @@
 
 Pomodoro social para estudiar en grupo. Se entra a una sala con un link o un código y un apodo, sin cuenta. Todos comparten el mismo reloj, que controla el servidor. Antes de cada bloque, cada uno declara una micro-meta. En el modo estricto, si alguien abandona el foco, la racha del grupo vuelve a cero: es el "Efecto Dominó".
 
-> **Estado:** en desarrollo, fase 1 de 3. Ya está la planificación y las herramientas del repositorio; todavía no hay código de la aplicación.
+> **Estado:** en desarrollo, fase 1 de 3. Ya están la planificación, las herramientas del repositorio y el esqueleto del servidor; todavía no hay lógica de la aplicación.
 
 ## Documentación
 
@@ -16,16 +16,17 @@ Java 25 + Spring Boot 4 (Maven) · STOMP sobre WebSocket · React + Vite + TypeS
 
 ## Primeros pasos
 
-Requisitos por ahora:
+Requisitos:
+- JDK 25. Maven no hace falta: lo descarga el Maven Wrapper (`apps/server/mvnw`).
 - Node.js 26, la LTS actual (la versión está fijada en `engines` de `package.json`).
 - pnpm 12 (la versión exacta está en `packageManager`).
 - GNU Make.
 
-Java 25 se suma con el servidor.
-
 ```sh
 make install   # instala las herramientas del repo desde el lockfile
 make hooks     # opcional: valida cada mensaje de commit en local
+make test      # tests, reglas de arquitectura, formato y cobertura del servidor
+make format    # formatea el código del servidor
 make           # lista los comandos disponibles
 ```
 
