@@ -1,0 +1,81 @@
+# CLAUDE.md
+
+Guía para trabajar con Claude Code en Pomobros. Es un índice: las reglas completas están en [`SPEC.md`](SPEC.md) y en los ADRs de [`docs/adr/`](docs/adr/README.md). Si este archivo y el SPEC se contradicen, manda el SPEC; corregí este archivo.
+
+## Qué es
+
+Pomobros es un Pomodoro social para estudiar en grupo. Se entra a una sala sin cuenta, con un link o un código y un apodo. El reloj es compartido y lo controla el servidor; hay micro-metas, una racha de sala y un modo estricto llamado "Efecto Dominó". Es un proyecto de aprendizaje y de portfolio, pero se trabaja con calidad profesional: no se simplifica por ser un proyecto de aprendizaje.
+
+Stack: Java 25 + Spring Boot 4 (Maven) · STOMP sobre WebSocket nativo · React + Vite + TypeScript · monorepo con pnpm workspaces y un Makefile en la raíz.
+
+## Estado actual
+
+Planificación terminada (SPEC v0.3, ADRs 0001–0025). Todavía no hay código. El plan de trabajo está en §8 del SPEC.
+
+## Qué leer según la tarea
+
+Leé solo la sección que necesites; el SPEC es largo.
+
+| Tarea | Dónde |
+|---|---|
+| Alcance, qué entra y qué no | SPEC §1 |
+| Estructura de carpetas, convenciones del repo | SPEC §2 |
+| Dominio, `PhaseTimer`, reglas del modo sincrónico | SPEC §3 (la tabla de transiciones e invariantes está en §3.3) |
+| REST, STOMP, comandos, eventos, errores | SPEC §4 y `packages/protocol` |
+| Reloj, presencia, tipo de cliente, reconexión | SPEC §5 |
+| Por qué se eligió cada tecnología | SPEC §6 y el ADR enlazado |
+| Tests y CI | SPEC §7 |
+| Qué hacer y en qué orden | SPEC §8 |
+
+## Reglas que valen siempre
+
+**Idiomas** ([ADR 0016](docs/adr/0016-idiomas-e-i18n.md))
+- En inglés: código, identificadores, comentarios, nombres de eventos y comandos, campos, enums, códigos de error y payloads. También los textos del servidor (`title`, `detail`, `message`), que son para desarrolladores.
+- En inglés también: commits, PRs y ramas (ver *Git*).
+- En español: la UI y la documentación (`SPEC.md`, ADRs, README, este archivo).
+- La UI no tiene textos literales: todo pasa por `react-i18next`, y el lint `i18next/no-literal-string` lo verifica. Los errores del servidor se muestran traduciendo su `code` estable (`errors.<CODE>`).
+
+**Git** ([ADR 0025](docs/adr/0025-conventional-commits-en-ingles.md), SPEC §2, *Convenciones del repositorio*)
+- Conventional Commits 1.0.0: `<type>(<scope>)!: <subject>`.
+- Scopes cerrados: `server`, `web`, `protocol`, `infra`, `docs`, `adr`, `deps`, `repo`.
+- Subject en imperativo, en minúscula, sin punto final y con un máximo de 72 caracteres.
+- Ramas `<type>/<short-description>` en kebab-case.
+- El título del PR sigue el mismo formato que un commit. La descripción usa la plantilla `.github/pull_request_template.md`. El merge a `main` es por squash.
+- No agregues líneas de atribución a commits ni a PRs (ya están desactivadas en `.claude/settings.json`).
+- No hagas commit ni push sin que te lo pidan.
+
+**Arquitectura** ([ADR 0007](docs/adr/0007-arquitectura-hexagonal-liviana.md))
+- `domain` es Java puro: sin Spring, sin Jackson, sin I/O.
+- Los puertos están en `application`: `RoomRepository`, `DeadlineScheduler`, `RoomEventPublisher`, `TokenIssuer`. Los adaptadores están en `infrastructure`.
+- ArchUnit hace cumplir las dependencias permitidas. Si falla, se corrige el diseño, no el test.
+- Los modos de sala implementan la interfaz sellada `RoomMode` ([ADR 0006](docs/adr/0006-modo-de-sala-como-interfaz-sellada.md)). Sumar un modo no toca `Room`, ni la infraestructura WS, ni el repositorio (SPEC §2 y §3.6).
+
+**Reloj y concurrencia** ([ADR 0001](docs/adr/0001-reloj-autoritativo-con-deadlines-absolutos.md), [0008](docs/adr/0008-lock-por-sala-y-version-monotonica.md), [0014](docs/adr/0014-epoch-ms-en-el-protocolo.md))
+- El servidor es la fuente de verdad. Los tiempos viajan como deadlines absolutos en epoch ms (`startedAtMs`, `endsAtMs`); no hay ticks.
+- Toda mutación de una sala (comando, plazo o presencia) ocurre bajo su lock. Cada cambio observable incrementa `version` en 1, y los eventos se publican dentro del lock, en orden de versión.
+- El tiempo es una dependencia. Nada en `domain` ni en `application` llama a `Instant.now()` ni a `System.currentTimeMillis()`. Se inyecta `java.time.InstantSource`, que en los tests es uno falso (SPEC §5.2 y §7.2), y ArchUnit lo hace cumplir.
+
+**Contrato** ([ADR 0012](docs/adr/0012-contrato-en-json-schema.md))
+- `packages/protocol` es la fuente de verdad. Para cambiar el protocolo, primero se modifican el JSON Schema y los ejemplos, y después el código del servidor y del cliente.
+- Los tipos TS se generan desde los esquemas (`make protocol`) y no se editan a mano. La CI falla si el código generado tiene diferencias.
+- Los ejemplos son fixtures *golden* de ambos lados.
+- Los errores siguen RFC 9457 (Problem Details), con un `code` estable del catálogo de §4.
+- Todo cambio incompatible lleva `!` y un footer `BREAKING CHANGE:`.
+
+**Testing** (SPEC §7)
+- Backend: unitarios con sufijo `*Test` (Surefire), integración con sufijo `*IT` (Failsafe).
+- Los tests de dominio cubren cada fila de la tabla de §3.3 y las reglas de §3.4, más propiedades con jqwik sobre las invariantes.
+- Los tests se nombran como reglas de negocio (por ejemplo, `mobileDisconnect_neverTriggersDomino`).
+- No se usa `sleep`: los tests esperan con Awaitility o con las esperas de Playwright, y usan duraciones cortas configuradas por perfil.
+- Los mismos ejemplos de `packages/protocol/examples/` alimentan los tests del backend y del frontend.
+
+## Decisiones y documentación
+
+- Si una tarea exige una decisión de producto o de arquitectura que el SPEC no cubre, o si algo es ambiguo, preguntá antes de decidir.
+- Si una decisión cambia, actualizá todas las secciones afectadas del SPEC y registrala en un ADR. Si afecta a una regla de este archivo, actualizalo también.
+- Un ADR aceptado no se edita para cambiar la decisión: se crea uno nuevo que lo reemplaza, el viejo pasa a `Reemplazada por NNNN` y se actualiza el índice en `docs/adr/README.md`.
+- Sí se permiten las correcciones menores y las aclaraciones que confirman algo ya decidido, indicando la versión del SPEC.
+
+## Comandos
+
+Se agregan cuando exista el Makefile, como parte del entregable *Convenciones del repo* de la fase 1 (SPEC §8). Los previstos son `make dev`, `make test`, `make e2e`, `make build` y `make protocol` (SPEC §2).
