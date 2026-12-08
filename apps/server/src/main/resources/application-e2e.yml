@@ -1,0 +1,9 @@
+# E2E tests (Playwright, SPEC §7.1): the single jar serves the SPA, /api and /ws on :8090, apart
+# from `make dev` (:8080), with durations down to 1 s (SPEC §3.2).
+server:
+  port: 8090
+
+pomobros:
+  public-url: http://localhost:8090
+  timer:
+    allow-short-durations: true

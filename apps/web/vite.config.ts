@@ -20,6 +20,8 @@ export default defineConfig({
     sourcemap: true,
   },
   test: {
+    // Unit and component tests only: e2e/ holds the Playwright scenarios (`pnpm e2e`).
+    include: ['src/**/*.test.{ts,tsx}'],
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     css: { modules: { classNameStrategy: 'non-scoped' } },

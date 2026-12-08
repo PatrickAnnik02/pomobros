@@ -24,13 +24,13 @@ import {
   type SettingsFormValues,
 } from './settingsForm.ts';
 
-// In development the server accepts durations down to 1 s (SPEC §3.2), so the inputs take
-// fractions of a minute: a whole cycle can be tried in seconds.
-const DEV_DURATIONS = import.meta.env.DEV;
+// In development and in the E2E build (`vite build --mode e2e`) the server accepts durations down to
+// 1 s (SPEC §3.2), so the inputs take fractions of a minute: a whole cycle can be tried in seconds.
+const SHORT_DURATIONS = import.meta.env.DEV || import.meta.env.MODE === 'e2e';
 const ONE_SECOND_IN_MINUTES = 1 / 60;
 
 function durationInputLimits(limits: { min: number; max: number }) {
-  return DEV_DURATIONS
+  return SHORT_DURATIONS
     ? { min: ONE_SECOND_IN_MINUTES, max: limits.max, step: 'any' }
     : { min: limits.min, max: limits.max, step: 1 };
 }
@@ -71,7 +71,7 @@ export function CreateRoomForm() {
   };
 
   const minutesHint = (limits: { min: number; max: number }) =>
-    DEV_DURATIONS
+    SHORT_DURATIONS
       ? t('create.minutesHintDev', { max: limits.max })
       : t('create.minutesHint', { min: limits.min, max: limits.max });
 

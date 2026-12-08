@@ -1,0 +1,68 @@
+# E2E tests (SPEC §7.3): builds the single jar with the SPA in mode e2e, starts it with the server's
+# e2e profile and runs Playwright on Chromium, WebKit and an emulated phone. On failure it keeps the
+# report, with traces and videos.
+# No path filter on purpose, as in server.yml and web.yml: a filtered-out required check would leave
+# unrelated PRs waiting forever.
+name: e2e
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    name: e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Java 25 (Temurin)
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+          cache-dependency-path: apps/server/pom.xml
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: package.json
+          package-manager-cache: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          cache: true
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install the browsers and their system libraries
+        run: pnpm --filter @pomobros/web exec playwright install --with-deps chromium webkit
+
+      - name: Build and run the E2E tests
+        run: make e2e
+
+      - name: Upload the Playwright report (traces and videos)
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: |
+            apps/web/playwright-report/
+            apps/web/test-results/
+          if-no-files-found: ignore
+          retention-days: 14
