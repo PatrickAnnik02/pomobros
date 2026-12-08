@@ -1,14 +1,27 @@
-import { useTranslation } from 'react-i18next';
-import styles from './App.module.css';
+import { BrowserRouter, Route, Routes } from 'react-router';
+import { LobbyPage } from '../features/lobby/LobbyPage.tsx';
+import { RoomPage } from '../features/room/RoomPage.tsx';
+import { NotFound } from '../shared/ui/NotFound.tsx';
 
-/** Application shell. The lobby and the room view arrive with the first feature (SPEC §8). */
-export function App() {
-  const { t } = useTranslation();
+const LOBBY_PATH = '/';
+const ROOM_PATH = '/r/:code';
+const ANY_PATH = '*';
+
+/** The routes: the lobby, and a room by its code (the link people share, SPEC §4.2). */
+export function AppRoutes() {
   return (
-    <main className={styles.shell}>
-      <h1 className={styles.title}>{t('app.name')}</h1>
-      <p className={styles.tagline}>{t('app.tagline')}</p>
-      <p className={styles.status}>{t('app.status')}</p>
-    </main>
+    <Routes>
+      <Route path={LOBBY_PATH} element={<LobbyPage />} />
+      <Route path={ROOM_PATH} element={<RoomPage />} />
+      <Route path={ANY_PATH} element={<NotFound />} />
+    </Routes>
+  );
+}
+
+export function App() {
+  return (
+    <BrowserRouter>
+      <AppRoutes />
+    </BrowserRouter>
   );
 }

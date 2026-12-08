@@ -8,7 +8,7 @@ void i18n.use(initReactI18next).init({
   lng: 'es',
   fallbackLng: 'es',
   supportedLngs: ['es'],
-  ns: ['common', 'errors'],
+  ns: ['common', 'errors', 'lobby', 'room'],
   defaultNS: 'common',
   resources,
   interpolation: { escapeValue: false }, // React already escapes

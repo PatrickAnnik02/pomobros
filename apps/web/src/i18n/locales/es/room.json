@@ -1,0 +1,48 @@
+{
+  "clock": {
+    "cycle": "Ciclo {{cycle}}",
+    "cycleOf": "Ciclo {{cycle}} de {{total}}",
+    "finished": "Sesión terminada",
+    "idle": "Listo para empezar",
+    "paused": "{{phase}} · en pausa",
+    "target_one": "Meta: {{count}} ciclo",
+    "target_many": "Meta: {{count}} ciclos",
+    "target_other": "Meta: {{count}} ciclos",
+    "title": "Reloj de la sala"
+  },
+  "connecting": "Conectando con la sala…",
+  "controls": {
+    "label": "Controles del reloj",
+    "onlyHost": "Solo el anfitrión controla el reloj.",
+    "pause": "Pausar",
+    "reset": "Reiniciar",
+    "resume": "Reanudar",
+    "skip": "Saltar fase",
+    "start": "Empezar",
+    "stop": "Detener",
+    "strictFocus": "En modo estricto, el foco no se puede pausar ni saltar."
+  },
+  "dismiss": "Cerrar",
+  "link": {
+    "cancel": "Cancelar",
+    "confirmText": "Vas a abrir un sitio fuera de Pomobros, en una pestaña nueva:",
+    "confirmTitle": "¿Abrir el link de la sala?",
+    "continue": "Abrir",
+    "open": "Abrir link · {{host}}"
+  },
+  "participants": {
+    "host": "Anfitrión",
+    "title_one": "{{count}} participante",
+    "title_many": "{{count}} participantes",
+    "title_other": "{{count}} participantes",
+    "you": "(vos)"
+  },
+  "reconnecting": "Sin conexión con la sala. Reintentando…",
+  "share": {
+    "code": "Código:",
+    "copied": "Link copiado.",
+    "copy": "Copiar link",
+    "copyFailed": "No pudimos copiarlo. Compartí este link: {{url}}"
+  },
+  "title": "Sala {{code}}"
+}

@@ -1,7 +1,18 @@
 {
   "app": {
     "name": "Pomobros",
-    "status": "Estamos armando la sala: muy pronto vas a poder crear una.",
     "tagline": "Pomodoro social para estudiar en grupo"
-  }
+  },
+  "backToLobby": "Volver al inicio",
+  "loading": "Cargando…",
+  "network": "No pudimos comunicarnos con el servidor. Revisá tu conexión y probá de nuevo.",
+  "pageNotFound": "Esta página no existe.",
+  "phase": {
+    "FOCUS": "Foco",
+    "LONG_BREAK": "Recreo largo",
+    "PLANNING": "Planificación",
+    "SHORT_BREAK": "Recreo corto"
+  },
+  "retry": "Reintentar",
+  "roomNotFound": "No encontramos esa sala. Revisá el código o pedí el link de nuevo."
 }
