@@ -8,11 +8,13 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:e2e": "vite build --mode e2e",
     "preview": "vite preview",
     "lint": "eslint --max-warnings 0 . && prettier --check . && i18next-cli extract --ci",
     "format": "prettier --write .",
-    "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json",
-    "test": "vitest run"
+    "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.e2e.json",
+    "test": "vitest run",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@stomp/stompjs": "7.5.0",
@@ -25,6 +27,7 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@playwright/test": "1.65.2",
     "@pomobros/protocol": "workspace:*",
     "@testing-library/dom": "10.4.2",
     "@testing-library/jest-dom": "8.0.0",

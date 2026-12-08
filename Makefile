@@ -1,5 +1,4 @@
 # Single entry point for the monorepo (SPEC §2).
-# e2e is added with the Playwright tests (phase 2).
 
 .DEFAULT_GOAL := help
 SHELL := bash
@@ -9,10 +8,10 @@ SERVER_DIR := apps/server
 WEB := @pomobros/web
 MVNW := ./mvnw -ntp
 
-.PHONY: help install hooks dev test format build protocol
+.PHONY: help install hooks dev test e2e format build protocol
 
 help: ## List the available targets
-	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-10s %s\n", $$1, $$2}'
+	@grep -E '^[a-zA-Z0-9_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-10s %s\n", $$1, $$2}'
 
 install: ## Install the JS dependencies from the lockfile
 	pnpm install --frozen-lockfile
@@ -32,6 +31,11 @@ test: ## Run every check: server (tests, ArchUnit, Spotless, JaCoCo) and JS pack
 	pnpm -r --if-present run lint
 	pnpm -r --if-present run typecheck
 	pnpm -r --if-present run test
+
+e2e: ## Build the jar with the SPA in mode e2e and run Playwright on it (profile e2e, :8090); ARGS='--project=chromium' passes options
+	pnpm --filter $(WEB) run build:e2e
+	cd $(SERVER_DIR) && $(MVNW) -DskipTests -Pspa package
+	pnpm --filter $(WEB) run e2e $(ARGS)
 
 format: ## Format the server code (Spotless) and the web code (Prettier)
 	cd $(SERVER_DIR) && $(MVNW) spotless:apply

@@ -8,7 +8,7 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig([
-  globalIgnores(['dist', 'coverage']),
+  globalIgnores(['dist', 'coverage', 'playwright-report', 'test-results', 'blob-report']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [
@@ -35,7 +35,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['*.config.ts'],
+    files: ['*.config.ts', 'e2e/**/*.ts'],
     languageOptions: { globals: globals.node },
   },
   prettier,
