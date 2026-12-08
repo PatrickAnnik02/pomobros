@@ -1,5 +1,6 @@
-# Verifies the JS packages of the workspace: today packages/protocol (generated types up to date,
-# typecheck, contract tests); apps/web joins it with its scaffold. See SPEC §7.3.
+# Verifies the JS packages of the workspace (SPEC §7.3): packages/protocol (generated types up to
+# date, typecheck, contract tests) and apps/web (ESLint, Prettier and i18n keys, typecheck, tests,
+# production build).
 # No path filter on purpose: the job is a required check, and a filtered-out required check would
 # leave unrelated PRs waiting forever.
 name: web
@@ -44,8 +45,14 @@ jobs:
       - name: Check that the generated protocol types are up to date
         run: pnpm -r --if-present run check:generated
 
+      - name: Lint (ESLint, Prettier, i18n keys)
+        run: pnpm -r --if-present run lint
+
       - name: Typecheck
         run: pnpm -r --if-present run typecheck
 
       - name: Test
         run: pnpm -r --if-present run test
+
+      - name: Build
+        run: pnpm -r --if-present run build

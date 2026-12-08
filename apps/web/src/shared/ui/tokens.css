@@ -1,0 +1,79 @@
+/*
+ * Design tokens (ADR 0023): components use these variables, never raw values. The dark theme
+ * follows the system unless <html data-theme="light|dark"> forces one.
+ */
+:root {
+  color-scheme: light dark;
+
+  --color-bg: #fbf8f4;
+  --color-surface: #ffffff;
+  --color-text: #1f1a17;
+  --color-text-muted: #5e554f;
+  --color-accent: #b8321f;
+  --color-accent-contrast: #ffffff;
+  --color-border: #e4ddd5;
+  --color-focus: #1f5fbf;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+
+  --font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-family-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --font-size-base: 1rem;
+  --font-size-lg: 1.25rem;
+  --font-size-display: clamp(2.5rem, 8vw, 4rem);
+  --line-height-base: 1.5;
+  --line-height-tight: 1.1;
+
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 1rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --color-bg: #181412;
+    --color-surface: #221d1a;
+    --color-text: #f3ede7;
+    --color-text-muted: #b5aaa1;
+    --color-accent: #ff7a63;
+    --color-accent-contrast: #181412;
+    --color-border: #3a322d;
+    --color-focus: #8ab4ff;
+  }
+}
+
+:root[data-theme='dark'] {
+  --color-bg: #181412;
+  --color-surface: #221d1a;
+  --color-text: #f3ede7;
+  --color-text-muted: #b5aaa1;
+  --color-accent: #ff7a63;
+  --color-accent-contrast: #181412;
+  --color-border: #3a322d;
+  --color-focus: #8ab4ff;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-family);
+  font-size: var(--font-size-base);
+  line-height: var(--line-height-base);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}

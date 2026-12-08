@@ -207,4 +207,40 @@
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <!--
+            Bundles the SPA built by apps/web (pnpm build -> ../web/dist) as static resources of the jar,
+            so one artifact serves the SPA, /api and /ws from the same origin (ADR 0015). Use it through
+            `make build`, which builds the SPA first; tests and `verify` never need the web.
+        -->
+        <profile>
+            <id>spa</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-resources-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>copy-spa</id>
+                                <phase>prepare-package</phase>
+                                <goals>
+                                    <goal>copy-resources</goal>
+                                </goals>
+                                <configuration>
+                                    <outputDirectory>${project.build.outputDirectory}/static</outputDirectory>
+                                    <resources>
+                                        <resource>
+                                            <directory>${project.basedir}/../web/dist</directory>
+                                        </resource>
+                                    </resources>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>
