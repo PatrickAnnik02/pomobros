@@ -30,5 +30,12 @@ public enum ErrorCode {
     /** The client speaks a protocol version the server does not support (SPEC §4.1). */
     UNSUPPORTED_PROTOCOL_VERSION,
     /** A STOMP SEND or SUBSCRIBE to a destination outside the participant's room (SPEC §4.3). */
-    FORBIDDEN_DESTINATION
+    FORBIDDEN_DESTINATION,
+    /**
+     * An HTTP request the API cannot take as it is, outside the domain's rules: an unsupported method or media type, a
+     * route that does not exist (SPEC §4.2).
+     */
+    BAD_REQUEST,
+    /** An unexpected failure of the server (SPEC §4.2). Its details go to the log, never to the client. */
+    INTERNAL_ERROR
 }

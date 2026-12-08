@@ -62,7 +62,7 @@ Leé solo la sección que necesites; el SPEC es largo.
 - Los ejemplos son fixtures *golden* de ambos lados: `examples/<esquema>/<caso>.json` (SPEC §2, *Convención de los ejemplos*). Cada mensaje, comando y request o respuesta tiene al menos uno.
 - El esquema v1 crece por fases sin romper: describe lo que el servidor implementa, y la fase 2 suma campos y mensajes (SPEC §4.1).
 - Un `$ref` no lleva `description` ni otras palabras clave al lado: el generador duplicaría el tipo (`EpochMs1`).
-- Los errores siguen RFC 9457 (Problem Details), con un `code` estable del catálogo de §4.
+- Los errores siguen RFC 9457 (Problem Details), con un `code` estable del catálogo de §4. Todos lo llevan: los que responde Spring MVC por su cuenta salen con `BAD_REQUEST` y las fallas inesperadas con `INTERNAL_ERROR`, sin detalles (SPEC §4.2).
 - Los rechazos de STOMP son un frame `ERROR` con el código en el header `message`. El interceptor lo manda por `clientOutboundChannel` y descarta el frame: con `preserveReceiveOrder`, una excepción lanzada en un interceptor solo se registra en el log (SPEC §4.3).
 - Los errores de validación del dominio llevan el campo con el nombre de SPEC §3.2 (`DomainException.field()`); el adaptador lo traduce a la ruta del request.
 - Todo cambio incompatible lleva `!` y un footer `BREAKING CHANGE:`.

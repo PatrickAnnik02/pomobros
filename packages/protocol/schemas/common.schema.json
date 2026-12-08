@@ -90,7 +90,9 @@
         "INVALID_TOKEN",
         "KICKED",
         "UNSUPPORTED_PROTOCOL_VERSION",
-        "FORBIDDEN_DESTINATION"
+        "FORBIDDEN_DESTINATION",
+        "BAD_REQUEST",
+        "INTERNAL_ERROR"
       ]
     }
   }

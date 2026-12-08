@@ -1,0 +1,6 @@
+{
+  "type": "https://pomobros.app/problems/internal-error",
+  "title": "Internal Server Error",
+  "status": 500,
+  "code": "INTERNAL_ERROR"
+}

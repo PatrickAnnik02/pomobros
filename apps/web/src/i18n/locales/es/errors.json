@@ -1,9 +1,11 @@
 {
+  "BAD_REQUEST": "No pudimos procesar el pedido. Recargá la página y probá de nuevo.",
   "CANNOT_KICK_SELF": "No te podés expulsar de la sala.",
   "FORBIDDEN_DESTINATION": "Se cortó la conexión con la sala. Recargá la página.",
   "GOAL_NOT_FOUND": "No encontramos esa meta.",
   "GOAL_WINDOW_CLOSED": "Ya pasó el momento de cargar la meta.",
   "GOALS_DISABLED": "Esta sala no usa micro-metas.",
+  "INTERNAL_ERROR": "Algo falló de nuestro lado. Probá de nuevo en un rato.",
   "INVALID_EXTERNAL_LINK": "El link tiene que ser una dirección https válida.",
   "INVALID_TOKEN": "Tu acceso a la sala ya no es válido. Volvé a unirte.",
   "INVALID_TRANSITION": "El reloj no puede hacer eso en este momento.",
