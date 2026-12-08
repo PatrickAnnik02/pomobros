@@ -1,0 +1,46 @@
+{
+  "create": {
+    "externalLink": "Link de la llamada o del documento (opcional)",
+    "externalLinkHint": "Solo links https. Se muestra como un botón en la sala.",
+    "externalLinkPlaceholder": "https://…",
+    "focus": "Foco (minutos)",
+    "longBreak": "Recreo largo (minutos)",
+    "longBreakEvery": "Recreo largo cada",
+    "longBreakEveryHint": "Cantidad de ciclos, de {{min}} a {{max}}.",
+    "minutesHint": "De {{min}} a {{max}} minutos.",
+    "minutesHintDev": "Modo desarrollo: hasta {{max}} minutos, con fracciones desde 1 segundo.",
+    "planning": "Micro-meta",
+    "planningHint": "Tiempo para escribir la meta antes de cada foco.",
+    "planningNone": "Sin micro-meta",
+    "planningSeconds_one": "{{count}} segundo",
+    "planningSeconds_many": "{{count}} segundos",
+    "planningSeconds_other": "{{count}} segundos",
+    "shortBreak": "Recreo corto (minutos)",
+    "strict": "Modo estricto",
+    "strictHint": "Durante el foco no se puede pausar ni saltar.",
+    "submit": "Crear sala",
+    "submitting": "Creando…",
+    "targetCycles": "Ciclos de la sesión (opcional)",
+    "targetCyclesHint": "De {{min}} a {{max}}. Vacío: el reloj sigue hasta que lo detengas.",
+    "title": "Crear una sala"
+  },
+  "join": {
+    "goals": "Con micro-meta",
+    "idle": "Reloj detenido",
+    "joinAgain": "Elegí un apodo para volver a entrar.",
+    "participants_one": "{{count}} de {{capacity}} persona",
+    "participants_many": "{{count}} de {{capacity}} personas",
+    "participants_other": "{{count}} de {{capacity}} personas",
+    "strict": "Modo estricto",
+    "submit": "Entrar",
+    "submitting": "Entrando…",
+    "title": "Sala {{code}}"
+  },
+  "joinByCode": {
+    "code": "Código o link de la sala",
+    "hint": "Por ejemplo, K7M2QX.",
+    "submit": "Buscar sala",
+    "title": "Unirse a una sala"
+  },
+  "nickname": "Tu apodo"
+}
