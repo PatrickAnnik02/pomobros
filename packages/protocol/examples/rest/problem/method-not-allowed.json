@@ -1,0 +1,7 @@
+{
+  "type": "https://pomobros.app/problems/bad-request",
+  "title": "Method Not Allowed",
+  "status": 405,
+  "code": "BAD_REQUEST",
+  "detail": "Method 'DELETE' is not supported."
+}

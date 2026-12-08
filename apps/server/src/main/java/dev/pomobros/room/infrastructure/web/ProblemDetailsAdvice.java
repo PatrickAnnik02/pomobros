@@ -8,6 +8,9 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -24,9 +27,15 @@ import tools.jackson.databind.DatabindException;
  * Errors of the HTTP API as RFC 9457 Problem Details with a stable {@code code} (SPEC §4.2). Validation errors list the
  * invalid field with its path in the request: the domain names fields as in SPEC §3.2, and this class adds the prefix
  * ({@code focusMs} → {@code settings.focusMs}).
+ *
+ * <p>Every error carries a code, also the ones Spring MVC produces: an unsupported method or media type, or a route
+ * that does not exist, is {@link ErrorCode#BAD_REQUEST} with its own status; an unexpected failure is
+ * {@link ErrorCode#INTERNAL_ERROR} without details.
  */
 @RestControllerAdvice
 public class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
+
+    private static final Logger log = LoggerFactory.getLogger(ProblemDetailsAdvice.class);
 
     static final String TYPE_BASE = "https://pomobros.app/problems/";
 
@@ -60,9 +69,46 @@ public class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
                     TIMER_MUST_BE_IDLE,
                     INVALID_TOKEN,
                     UNSUPPORTED_PROTOCOL_VERSION,
-                    FORBIDDEN_DESTINATION ->
-                throw new IllegalStateException("not an error of the HTTP API: " + e.code(), e);
+                    FORBIDDEN_DESTINATION,
+                    BAD_REQUEST,
+                    INTERNAL_ERROR -> {
+                log.error("Domain error {} is not an error of the HTTP API", e.code(), e);
+                yield internalError();
+            }
         };
+    }
+
+    /** Anything else is a bug: the client gets a bare 500, the log gets the details. */
+    @ExceptionHandler(Exception.class)
+    ResponseEntity<ProblemDetail> unexpected(Exception e) {
+        log.error("Unexpected error in the HTTP API", e);
+        return internalError();
+    }
+
+    /**
+     * The errors Spring MVC answers itself (405, 406, 415, 404 for an unknown route...) get a code too. Spring builds
+     * their body inside {@code super}, so the code is added to the response it returns.
+     */
+    @Override
+    protected @Nullable ResponseEntity<Object> handleExceptionInternal(
+            Exception e, @Nullable Object body, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        ResponseEntity<Object> response = super.handleExceptionInternal(e, body, headers, status, request);
+        if (response != null
+                && response.getBody() instanceof ProblemDetail problem
+                && (problem.getProperties() == null || !problem.getProperties().containsKey("code"))) {
+            ErrorCode code = status.is4xxClientError() ? ErrorCode.BAD_REQUEST : ErrorCode.INTERNAL_ERROR;
+            problem.setType(typeOf(code));
+            problem.setProperty("code", code.name());
+            if (code == ErrorCode.INTERNAL_ERROR) {
+                log.error("Spring MVC failed to handle a request", e);
+                problem.setDetail(null);
+            }
+        }
+        return response;
+    }
+
+    private static ResponseEntity<ProblemDetail> internalError() {
+        return problem(HttpStatus.INTERNAL_SERVER_ERROR, ErrorCode.INTERNAL_ERROR, "Internal Server Error", null);
     }
 
     /** Malformed JSON, a value of the wrong type or an unknown property. */
@@ -94,12 +140,15 @@ public class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
     private static ResponseEntity<ProblemDetail> problem(
             HttpStatus status, ErrorCode code, String title, String detail) {
         ProblemDetail problem = ProblemDetail.forStatus(status);
-        problem.setType(
-                URI.create(TYPE_BASE + code.name().toLowerCase(Locale.ROOT).replace('_', '-')));
+        problem.setType(typeOf(code));
         problem.setTitle(title);
         problem.setDetail(detail);
         problem.setProperty("code", code.name());
         return ResponseEntity.status(status).body(problem);
+    }
+
+    private static URI typeOf(ErrorCode code) {
+        return URI.create(TYPE_BASE + code.name().toLowerCase(Locale.ROOT).replace('_', '-'));
     }
 
     private static Map<String, String> fieldError(String field, ErrorCode code, String detail) {

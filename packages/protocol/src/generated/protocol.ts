@@ -70,7 +70,9 @@ export type ErrorCode =
   | "INVALID_TOKEN"
   | "KICKED"
   | "UNSUPPORTED_PROTOCOL_VERSION"
-  | "FORBIDDEN_DESTINATION";
+  | "FORBIDDEN_DESTINATION"
+  | "BAD_REQUEST"
+  | "INTERNAL_ERROR";
 /**
  * Window to write the micro-goal; 0 means no micro-goal and no PLANNING phase.
  */
