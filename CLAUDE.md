@@ -10,7 +10,7 @@ Stack: Java 25 + Spring Boot 4 (Maven) · STOMP sobre WebSocket nativo · React 
 
 ## Estado actual
 
-Fase 1 en curso (SPEC v0.3, ADRs 0001–0025). Ya están las herramientas del repo (pnpm workspace, Makefile, commitlint, lefthook, workflow `pr-title`) el scaffold del servidor (`apps/server`: Spring Boot 4.2, reglas de ArchUnit, Spotless, JaCoCo, workflow `server`) el reloj de fases (`room/domain/timer`: `PhaseTimer`, `PhasePlan`, `TimerState`) los value objects de la sala (`RoomCode`, `Nickname`, `RoomSettings`, `ExternalLink`, `TokenHash`; ids en `shared/id`) y el agregado `Room` con el modo sincrónico (`room/domain/mode`: `RoomMode`, `SynchronousMode`; eventos en `room/domain/event`), sin presencia avanzada, comprometidos, racha ni Dominó (fase 2). Está el protocolo v1 de la fase 1 (`packages/protocol`: esquemas, ejemplos, tipos TS generados y tests de contrato en TS y Java; workflow `web`). Está la capa de aplicación (`RoomService`, con el lock por sala y un despertar por sala en el próximo plazo) y su infraestructura: REST (crear, vista previa, unirse) con Problem Details y STOMP (auth en el `CONNECT`, autorización por destino, snapshot al suscribirse, comandos `timer.*`, `time.ping` y `state.sync`), con tests de integración que validan cada respuesta y mensaje contra el esquema. Todavía no hay web. El plan de trabajo está en §8 del SPEC.
+Fase 1 en curso (SPEC v0.3, ADRs 0001–0025). Ya están las herramientas del repo (pnpm workspace, Makefile, commitlint, lefthook, workflow `pr-title`) el scaffold del servidor (`apps/server`: Spring Boot 4.2, reglas de ArchUnit, Spotless, JaCoCo, workflow `server`) el reloj de fases (`room/domain/timer`: `PhaseTimer`, `PhasePlan`, `TimerState`) los value objects de la sala (`RoomCode`, `Nickname`, `RoomSettings`, `ExternalLink`, `TokenHash`; ids en `shared/id`) y el agregado `Room` con el modo sincrónico (`room/domain/mode`: `RoomMode`, `SynchronousMode`; eventos en `room/domain/event`), sin presencia avanzada, comprometidos, racha ni Dominó (fase 2). Está el protocolo v1 de la fase 1 (`packages/protocol`: esquemas, ejemplos, tipos TS generados y tests de contrato en TS y Java; workflow `web`). Está la capa de aplicación (`RoomService`, con el lock por sala y un despertar por sala en el próximo plazo) y su infraestructura: REST (crear, vista previa, unirse) con Problem Details y STOMP (auth en el `CONNECT`, autorización por destino, snapshot al suscribirse, comandos `timer.*`, `time.ping` y `state.sync`), con tests de integración que validan cada respuesta y mensaje contra el esquema. Está el scaffold de la web (`apps/web`: Vite, React, TypeScript 6.0.3, ESLint + Prettier, react-i18next con claves tipadas y chequeo con i18next-cli, Vitest con React Testing Library y jest-axe, CSS Modules con tokens; `make dev` y `make build`), todavía sin lobby ni sala. El plan de trabajo está en §8 del SPEC.
 
 ## Qué leer según la tarea
 
@@ -82,6 +82,7 @@ Leé solo la sección que necesites; el SPEC es largo.
 
 **Dependencias JS** (SPEC §2, *Herramientas JS*)
 - Node.js 26 y pnpm 12. Las versiones se fijan exactas y el lockfile se commitea.
+- La web usa TypeScript 6.0.3 y el protocolo 7.0.2: typescript-eslint todavía no soporta TypeScript 7 (SPEC §2). No subas la web a 7 hasta que lo soporte.
 - No agregues excepciones a la antigüedad mínima de pnpm (`minimumReleaseAgeExclude`). Si una versión es demasiado nueva, usá la anterior.
 - Todo script de instalación de una dependencia se aprueba o rechaza explícitamente en `allowBuilds` de `pnpm-workspace.yaml`, con un comentario que explique por qué.
 
@@ -99,11 +100,14 @@ Leé solo la sección que necesites; el SPEC es largo.
 | `make` | Lista los comandos disponibles |
 | `make install` | Instala las herramientas JS desde el lockfile |
 | `make hooks` | Instala el hook opcional `commit-msg` (commitlint) |
-| `make test` | Todas las verificaciones: `mvnw verify` del servidor (tests, ArchUnit, Spotless, JaCoCo) y, en los paquetes JS, tipos generados al día, `typecheck` y `test` (requiere `make install`) |
-| `make format` | Formatea el código del servidor (Spotless) |
+| `make test` | Todas las verificaciones: `mvnw verify` del servidor (tests, ArchUnit, Spotless, JaCoCo) y, en los paquetes JS, tipos generados al día, `lint`, `typecheck` y `test` (requiere `make install`) |
+| `make dev` | Levanta el servidor (perfil `dev`, `:8080`) y la web (`:5173`) juntos |
+| `make format` | Formatea el servidor (Spotless) y la web (Prettier) |
+| `make build` | Construye la SPA y la empaqueta con el servidor en un único jar |
 | `make protocol` | Regenera los tipos TS de `packages/protocol` desde los esquemas |
 | `pnpm --filter @pomobros/protocol test` | Corre solo los tests de contrato del protocolo |
+| `pnpm --filter web <script>` | Un script de la web: `dev`, `build`, `lint`, `format`, `typecheck`, `test` |
 | `cd apps/server && ./mvnw test -Dtest=NombreTest` | Corre una sola clase de tests unitarios |
 | `printf '%s' "<mensaje>" \| pnpm exec commitlint` | Valida un mensaje de commit o un título de PR |
 
-`make dev`, `make e2e`, `make build`, el `lint` de `make test` y la parte web de `make format` se suman con la web (SPEC §2). Cuando existan, agregalos a esta tabla.
+`make e2e` llega con los tests de Playwright (fase 2). Cuando exista, agregalo a esta tabla.

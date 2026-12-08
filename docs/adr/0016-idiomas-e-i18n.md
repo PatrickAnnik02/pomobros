@@ -12,7 +12,7 @@ El público inicial habla español, pero el proyecto es también un portfolio pa
 - **i18n desde el día uno** con `react-i18next`: catálogos JSON por namespace en `apps/web/src/i18n/locales/es/`. En el MVP solo se entrega `es`.
 - El servidor **no produce texto para el usuario final**: los errores llevan un `code` estable y la UI lo traduce (`errors.<CODE>`). Los campos `title`, `detail` y `message` del servidor están en inglés y son para desarrolladores.
 - Fechas, horas y duraciones se formatean con `Intl`.
-- Calidad: regla de lint `i18next/no-literal-string` en JSX, extracción de claves con `i18next-parser` en CI y pruebas con pseudo-localización.
+- Calidad: regla de lint `i18next/no-literal-string` en JSX, extracción de claves con `i18next-parser` en CI y pruebas con pseudo-localización. *Aclaración (SPEC v0.3): i18next-parser quedó deprecado y no soporta i18next 27; se usa su sucesor, i18next-cli (`extract --ci`), con el mismo objetivo (SPEC §2 y §7.1).*
 
 ## Alternativas consideradas
 - **Textos escritos directamente en los componentes**: más rápido al principio, pero internacionalizar después obliga a revisar toda la UI.

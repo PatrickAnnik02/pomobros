@@ -8,3 +8,8 @@ allowBuilds:
   # lefthook's postinstall would install the git hooks automatically; they are opt-in
   # (ADR 0025), so they are installed with `make hooks` instead.
   lefthook: false
+
+  # @swc/core (used by i18next-cli to parse the sources): its postinstall only checks that the
+  # native binary, already installed as a platform-specific optional dependency, loads, and
+  # otherwise installs @swc/wasm outside the lockfile. Not needed, and not allowed to fetch code.
+  "@swc/core": false
